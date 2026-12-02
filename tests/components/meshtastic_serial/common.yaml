@@ -1,0 +1,90 @@
+meshtastic_serial:
+  id: mesh
+  on_message:
+    - logger.log:
+        format: "!%08x: %s (%.0f dBm, %d hops)"
+        args: [(unsigned) from, text.c_str(), rx.rssi, rx.hops]
+    - meshtastic_serial.send_text:
+        text: !lambda return "echo " + text;
+        to: !lambda return from;
+        want_ack: true
+  on_packet:
+    - lambda: |-
+        if (portnum == 256)
+          ESP_LOGI("test", "private from !%08x on channel %u: %u B", (unsigned) from, rx.channel,
+                   (unsigned) payload.size());
+  on_position:
+    - if:
+        condition:
+          lambda: return from == 0x23e51eb0;
+        then:
+          - sensor.template.publish:
+              id: car_heading
+              state: !lambda return position.ground_track;
+  on_telemetry:
+    - lambda: |-
+        if (from == 0x23e51eb0 && !std::isnan(telemetry.ch_voltage[0]))
+          ESP_LOGI("test", "house battery %.2f V", telemetry.ch_voltage[0]);
+  on_node:
+    - logger.log:
+        format: "%s is %s, %d hops"
+        args: [node.id().c_str(), node.long_name.c_str(), node.hops]
+  on_ack:
+    - logger.log:
+        format: "packet %08x: error %u from !%08x"
+        args: [(unsigned) packet_id, (unsigned) error, (unsigned) from]
+
+sensor:
+  - platform: template
+    id: car_heading
+  - platform: meshtastic_serial
+    node: "!23e51eb0"
+    type: rssi
+    name: Car RSSI
+  - platform: meshtastic_serial
+    node: "!23e51eb0"
+    type: latitude
+    name: Car latitude
+  - platform: meshtastic_serial
+    node: "!23e51eb0"
+    type: lightning_distance
+    name: Storm distance
+  - platform: meshtastic_serial
+    node: 0x23e51eb0
+    type: ch2_current
+    name: Car solar current
+
+script:
+  - id: send_all
+    then:
+      - meshtastic_serial.request_nodes
+      - meshtastic_serial.send_text: Hello
+      - meshtastic_serial.send_text:
+          text: Hi
+          to: "!23e51eb0"
+          channel: 1
+          want_ack: true
+      - logger.log:
+          format: "sent %08x"
+          args: [(unsigned) id(mesh).get_last_id()]
+      - meshtastic_serial.send_position:
+          latitude: 48.1486
+          longitude: 17.1077
+          altitude: !lambda return 140;
+          ground_speed: 0
+          ground_track: 270
+          sats_in_view: 9
+      - meshtastic_serial.send_telemetry:
+          environment:
+            temperature: 21.5
+            pressure: !lambda return NAN;
+            lightning_strike_count: 3
+            lightning_distance: 12
+          power:
+            ch1_voltage: 26.4
+            ch1_current: -1.2
+      - meshtastic_serial.send_private:
+          payload: [0x01, 0x02, 0x03]
+      - meshtastic_serial.send_private:
+          portnum: 300
+          payload: !lambda return {0x10, 0x20};
