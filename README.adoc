@@ -21,6 +21,7 @@ external_components:
 |link:components/audio_spectrum/[audio_spectrum] |Pass-through speaker that computes a spectrum of the audio for a Winamp style analyzer display
 |link:components/can_tools/[can_tools] |CAN bus tools on a canbus component: ISO-TP diagnostic requests (OBD-II, UDS, manufacturer services) decoded by sensor lambdas
 |link:components/creality_cfs/[creality_cfs] |Creality CFS filament tags (MIFARE Classic) read by pn5180: decrypted record, sensors, writing tags
+|link:components/esp32_ble/[esp32_ble] |Core esp32_ble (ESPHome dev 7c777ed) with one change: raw advertisements such as an iBeacon stay on air from boot when no service, data or name is advertised, instead of alternating with an empty standard advertisement every `advertising_cycle_time` (10 s)
 |link:components/m5ioe1/[m5ioe1] |M5Stack M5IOE1 I/O expander (e.g. in StackChan): GPIO, PWM, ADC, temperature, RGB LEDs, from m5stack/esphome-yaml with the light ported to ESPHome 2026.12
 |link:components/m5stack_8encoder/[m5stack_8encoder] |M5Stack Unit 8Encoder: 8 encoder counters, their buttons, the toggle switch, RGB LEDs from lambdas
 |link:components/m5stack_byte/[m5stack_byte] |M5Stack Unit ByteButton / ByteSwitch: 8 inputs as binary sensors, RGB LEDs from lambdas
