@@ -4,13 +4,10 @@
 
 namespace esphome::m5ioe1 {
 
-static const char *TAG = "m5ioe1.light";
-
 void M5IOE1AddressableLight::setup() {
   RAMAllocator<uint8_t> allocator;
   if (!this->internal_accessor_.allocate(allocator, this->num_leds_)) {
-    ESP_LOGE(TAG, "Failed to allocate buffer.");
-    this->mark_failed();
+    this->mark_failed(LOG_STR("Failed to allocate buffer"));
     return;
   }
   this->accessor_ = &this->internal_accessor_;

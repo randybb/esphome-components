@@ -104,13 +104,7 @@ void PN5180::setup() {
   this->memory_.reserve(MAX_TAG_MEMORY + MAX_BLOCK_SIZE);  // no allocation while reading tags
   this->spi_setup();
   this->busy_pin_->setup();
-  if (this->reset_pin_ != nullptr) {
-    this->reset_pin_->setup();
-    this->reset_pin_->digital_write(false);
-    delay(10);
-    this->reset_pin_->digital_write(true);
-    delay(10);
-  }
+  pulse_reset(this->reset_pin_, {.low_ms = 10, .high_after_ms = 10});
   this->wait_irq_(IRQ_IDLE, 100);  // startup done
 
   uint8_t fw[2];
@@ -129,9 +123,8 @@ void PN5180::setup() {
       return;
     }
     this->irq_active_high_ = irq_config & 0x01;
-    this->irq_pin_->setup();
-    this->irq_pin_->attach_interrupt(
-        &PN5180::gpio_intr, this, this->irq_active_high_ ? gpio::INTERRUPT_RISING_EDGE : gpio::INTERRUPT_FALLING_EDGE);
+    setup_wake_interrupt(this->irq_pin_, this,
+                         this->irq_active_high_ ? gpio::INTERRUPT_RISING_EDGE : gpio::INTERRUPT_FALLING_EDGE);
   }
 
   if (!this->command_({CMD_LOAD_RF_CONFIG, RF_CONFIG_ISO15693_TX, RF_CONFIG_ISO15693_RX}) || !this->rf_on_()) {
@@ -139,8 +132,6 @@ void PN5180::setup() {
   }
   this->disable_loop();  // runs only while waiting for a tag to answer
 }
-
-void IRAM_ATTR PN5180::gpio_intr(PN5180 *arg) { arg->enable_loop_soon_any_context(); }
 
 void PN5180::dump_config() {
   ESP_LOGCONFIG(TAG, "PN5180 (ISO 15693, ISO 14443A UID):");
@@ -308,8 +299,7 @@ void PN5180::announce_(const char *uid, nfc::NfcTag tag) {
     listener->tag_on(tag);
 #endif
 #ifdef USE_TEXT_SENSOR
-  if (this->uid_text_sensor_ != nullptr)
-    this->uid_text_sensor_->publish_state(uid);
+  PUBLISH_STATE(this->uid_text_sensor_, uid);
 #endif
 }
 

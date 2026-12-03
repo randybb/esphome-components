@@ -44,23 +44,23 @@ class AntPlusDevice {
   void set_wheel_circumference(float meters) { this->wheel_circumference_ = meters; }
 
 #ifdef USE_SENSOR
-  void set_heart_rate_sensor(sensor::Sensor *s) { this->heart_rate_ = s; }
-  void set_battery_level_sensor(sensor::Sensor *s) { this->battery_level_ = s; }
-  void set_battery_voltage_sensor(sensor::Sensor *s) { this->battery_voltage_ = s; }
-  void set_power_sensor(sensor::Sensor *s) { this->power_ = s; }
-  void set_cadence_sensor(sensor::Sensor *s) { this->cadence_ = s; }
-  void set_speed_sensor(sensor::Sensor *s) { this->speed_ = s; }
-  void set_distance_sensor(sensor::Sensor *s) { this->distance_ = s; }
-  void set_temperature_sensor(sensor::Sensor *s) { this->temperature_ = s; }
-  void set_temperature_min_sensor(sensor::Sensor *s) { this->temperature_min_ = s; }
-  void set_temperature_max_sensor(sensor::Sensor *s) { this->temperature_max_ = s; }
-  void set_targets_sensor(sensor::Sensor *s) { this->targets_ = s; }
+  SUB_SENSOR(heart_rate)
+  SUB_SENSOR(battery_level)
+  SUB_SENSOR(battery_voltage)
+  SUB_SENSOR(power)
+  SUB_SENSOR(cadence)
+  SUB_SENSOR(speed)
+  SUB_SENSOR(distance)
+  SUB_SENSOR(temperature)
+  SUB_SENSOR(temperature_min)
+  SUB_SENSOR(temperature_max)
+  SUB_SENSOR(targets)
 #endif
 #ifdef USE_BINARY_SENSOR
-  void set_connected_binary_sensor(binary_sensor::BinarySensor *s) { this->connected_ = s; }
-  void set_in_use_binary_sensor(binary_sensor::BinarySensor *s) { this->in_use_ = s; }
-  void set_battery_low_binary_sensor(binary_sensor::BinarySensor *s) { this->battery_low_ = s; }
-  void set_fast_approach_binary_sensor(binary_sensor::BinarySensor *s) { this->fast_approach_ = s; }
+  SUB_BINARY_SENSOR(connected)
+  SUB_BINARY_SENSOR(in_use)
+  SUB_BINARY_SENSOR(battery_low)
+  SUB_BINARY_SENSOR(fast_approach)
 #endif
 
  protected:
@@ -97,25 +97,6 @@ class AntPlusDevice {
   uint32_t radar_page_b_ms_{0};
   int radar_last_{-1};
 
-#ifdef USE_SENSOR
-  sensor::Sensor *heart_rate_{nullptr};
-  sensor::Sensor *battery_level_{nullptr};
-  sensor::Sensor *battery_voltage_{nullptr};
-  sensor::Sensor *power_{nullptr};
-  sensor::Sensor *cadence_{nullptr};
-  sensor::Sensor *speed_{nullptr};
-  sensor::Sensor *distance_{nullptr};
-  sensor::Sensor *temperature_{nullptr};
-  sensor::Sensor *temperature_min_{nullptr};
-  sensor::Sensor *temperature_max_{nullptr};
-  sensor::Sensor *targets_{nullptr};
-#endif
-#ifdef USE_BINARY_SENSOR
-  binary_sensor::BinarySensor *connected_{nullptr};
-  binary_sensor::BinarySensor *in_use_{nullptr};
-  binary_sensor::BinarySensor *battery_low_{nullptr};
-  binary_sensor::BinarySensor *fast_approach_{nullptr};
-#endif
 };
 
 /// This node as an ANT+ sensor (master channel), so watches and bike computers show a
@@ -182,8 +163,8 @@ class AntPlus : public Component {
   void add_device(AntPlusDevice *device) { this->devices_.push_back(device); }
   void add_transmitter(AntPlusTransmitter *transmitter) { this->transmitters_.push_back(transmitter); }
 #ifdef USE_BINARY_SENSOR
-  void set_connected_binary_sensor(binary_sensor::BinarySensor *s) { this->connected_ = s; }
-  void set_unknown_device_binary_sensor(binary_sensor::BinarySensor *s) { this->unknown_device_ = s; }
+  SUB_BINARY_SENSOR(connected)
+  SUB_BINARY_SENSOR(unknown_device)
 #endif
 
   // RadiANT event thread: queue it, loop() decodes
@@ -207,10 +188,6 @@ class AntPlus : public Component {
   bool unknown_state_{false};
   uint32_t last_unknown_ms_{0};
   std::vector<uint32_t> unknown_ids_;  // logged once each
-#ifdef USE_BINARY_SENSOR
-  binary_sensor::BinarySensor *connected_{nullptr};
-  binary_sensor::BinarySensor *unknown_device_{nullptr};
-#endif
 
   std::array<uint8_t, 8> network_key_{};
   std::vector<AntPlusDevice *> devices_;

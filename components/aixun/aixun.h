@@ -44,27 +44,27 @@ class Aixun : public PollingComponent, public uart::UARTDevice {
   void set_sensor(int out, int kind, sensor::Sensor *s) { this->sensors_[out][kind] = s; }
 #endif
 #ifdef USE_NUMBER
-  void set_dc_limit_number(number::Number *n) { this->dc_limit_number_ = n; }
+  SUB_NUMBER(dc_limit)
 #endif
 #ifdef USE_TEXT_SENSOR
-  void set_device_model_text_sensor(text_sensor::TextSensor *s) { this->device_model_ = s; }
-  void set_firmware_version_text_sensor(text_sensor::TextSensor *s) { this->firmware_version_ = s; }
-  void set_serial_number_text_sensor(text_sensor::TextSensor *s) { this->serial_number_ = s; }
+  SUB_TEXT_SENSOR(device_model)
+  SUB_TEXT_SENSOR(firmware_version)
+  SUB_TEXT_SENSOR(serial_number)
 #endif
 #ifdef USE_SENSOR
   /// H310D status: 0 = current temperature, 1 = current fan speed, 2 = heating power
   void set_h310d_sensor(int idx, sensor::Sensor *s) { this->h310d_sensors_[idx] = s; }
 #endif
 #ifdef USE_NUMBER
-  void set_target_temperature_number(number::Number *n) { this->temp_number_ = n; }
-  void set_fan_speed_number(number::Number *n) { this->fan_number_ = n; }
+  SUB_NUMBER(target_temperature)
+  SUB_NUMBER(fan_speed)
 #endif
 #ifdef USE_TEXT_SENSOR
-  void set_heater_status_text_sensor(text_sensor::TextSensor *s) { this->heater_status_ = s; }
+  SUB_TEXT_SENSOR(heater_status)
 #endif
 #ifdef USE_BINARY_SENSOR
-  void set_sta_binary_sensor(binary_sensor::BinarySensor *s) { this->sta_bsensor_ = s; }
-  void set_ap_binary_sensor(binary_sensor::BinarySensor *s) { this->ap_bsensor_ = s; }
+  SUB_BINARY_SENSOR(sta)
+  SUB_BINARY_SENSOR(ap)
 #endif
   void set_p2408(bool p2408) { this->p2408_ = p2408; }
   void set_h310d(bool h310d) { this->h310d_ = h310d; }
@@ -95,28 +95,7 @@ class Aixun : public PollingComponent, public uart::UARTDevice {
 
 #ifdef USE_SENSOR
   sensor::Sensor *sensors_[3][3]{};
-#endif
-#ifdef USE_NUMBER
-  number::Number *dc_limit_number_{nullptr};
-#endif
-#ifdef USE_TEXT_SENSOR
-  text_sensor::TextSensor *device_model_{nullptr};
-  text_sensor::TextSensor *firmware_version_{nullptr};
-  text_sensor::TextSensor *serial_number_{nullptr};
-#endif
-#ifdef USE_BINARY_SENSOR
-  binary_sensor::BinarySensor *sta_bsensor_{nullptr};
-  binary_sensor::BinarySensor *ap_bsensor_{nullptr};
-#endif
-#ifdef USE_SENSOR
   sensor::Sensor *h310d_sensors_[3]{};
-#endif
-#ifdef USE_NUMBER
-  number::Number *temp_number_{nullptr};
-  number::Number *fan_number_{nullptr};
-#endif
-#ifdef USE_TEXT_SENSOR
-  text_sensor::TextSensor *heater_status_{nullptr};
 #endif
   // H310D binary-protocol state
   bool h310d_{false};

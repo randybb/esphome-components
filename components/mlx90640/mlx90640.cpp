@@ -320,11 +320,8 @@ void MLX90640Component::loop() {
   if (this->ready_ && this->consecutive_errors_ >= LOST_AFTER_ERRORS)
     this->sensor_lost_("I2C errors");
 
-  if (this->ready_ && (this->reading_ || this->settings_[SETTING_REFRESH_RATE] >= HIGH_FREQ_RATE_CODE)) {
-    this->high_freq_.start();
-  } else {
-    this->high_freq_.stop();
-  }
+  this->high_freq_.set(this->ready_ &&
+                       (this->reading_ || this->settings_[SETTING_REFRESH_RATE] >= HIGH_FREQ_RATE_CODE));
 }
 
 // Waits for the sensor's "new sub-page" flag, then starts reading it.
@@ -489,28 +486,20 @@ void MLX90640Component::finish_frame_(float ta, int sub_page, bool chess) {
 }
 
 void MLX90640Component::update() {
-  if (this->i2c_errors_sensor_ != nullptr)
-    this->i2c_errors_sensor_->publish_state(this->i2c_errors_);
+  PUBLISH_STATE(this->i2c_errors_sensor_, this->i2c_errors_);
   if (this->bad_pixels_sensor_ != nullptr && this->ready_)
     this->bad_pixels_sensor_->publish_state(this->bad_pixel_count_);
   if (!this->has_frame()) {
     ESP_LOGD(TAG, "No frame yet (I2C errors: %u)", static_cast<unsigned>(this->i2c_errors_));
     return;
   }
-  if (this->min_sensor_ != nullptr)
-    this->min_sensor_->publish_state(this->min_);
-  if (this->max_sensor_ != nullptr)
-    this->max_sensor_->publish_state(this->max_);
-  if (this->mean_sensor_ != nullptr)
-    this->mean_sensor_->publish_state(this->mean_);
-  if (this->center_sensor_ != nullptr)
-    this->center_sensor_->publish_state(this->center_);
-  if (this->ambient_sensor_ != nullptr)
-    this->ambient_sensor_->publish_state(this->ta_);
-  if (this->frame_rate_sensor_ != nullptr)
-    this->frame_rate_sensor_->publish_state(this->fps_);
-  if (this->supply_voltage_sensor_ != nullptr)
-    this->supply_voltage_sensor_->publish_state(this->vdd_);
+  PUBLISH_STATE(this->min_sensor_, this->min_);
+  PUBLISH_STATE(this->max_sensor_, this->max_);
+  PUBLISH_STATE(this->mean_sensor_, this->mean_);
+  PUBLISH_STATE(this->center_sensor_, this->center_);
+  PUBLISH_STATE(this->ambient_sensor_, this->ta_);
+  PUBLISH_STATE(this->frame_rate_sensor_, this->fps_);
+  PUBLISH_STATE(this->supply_voltage_sensor_, this->vdd_);
 }
 
 // ---------------------------------------------------------------- frame access

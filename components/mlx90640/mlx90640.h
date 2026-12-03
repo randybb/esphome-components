@@ -101,15 +101,15 @@ class MLX90640Component : public PollingComponent,
   void set_resolution(uint8_t code) { this->settings_[SETTING_RESOLUTION] = code; }
   void set_emissivity(float e) { this->settings_[SETTING_EMISSIVITY] = e; }
 
-  void set_min_sensor(sensor::Sensor *s) { this->min_sensor_ = s; }
-  void set_max_sensor(sensor::Sensor *s) { this->max_sensor_ = s; }
-  void set_mean_sensor(sensor::Sensor *s) { this->mean_sensor_ = s; }
-  void set_center_sensor(sensor::Sensor *s) { this->center_sensor_ = s; }
-  void set_ambient_sensor(sensor::Sensor *s) { this->ambient_sensor_ = s; }
-  void set_frame_rate_sensor(sensor::Sensor *s) { this->frame_rate_sensor_ = s; }
-  void set_i2c_errors_sensor(sensor::Sensor *s) { this->i2c_errors_sensor_ = s; }
-  void set_bad_pixels_sensor(sensor::Sensor *s) { this->bad_pixels_sensor_ = s; }
-  void set_supply_voltage_sensor(sensor::Sensor *s) { this->supply_voltage_sensor_ = s; }
+  SUB_SENSOR(min)
+  SUB_SENSOR(max)
+  SUB_SENSOR(mean)
+  SUB_SENSOR(center)
+  SUB_SENSOR(ambient)
+  SUB_SENSOR(frame_rate)
+  SUB_SENSOR(i2c_errors)
+  SUB_SENSOR(bad_pixels)
+  SUB_SENSOR(supply_voltage)
 
  protected:
   bool read_words_(uint16_t addr, uint16_t *dst, size_t count);
@@ -149,15 +149,6 @@ class MLX90640Component : public PollingComponent,
   float pending_values_[SETTING_COUNT]{};
   std::atomic<uint32_t> pending_mask_{0};
 
-  sensor::Sensor *min_sensor_{nullptr};
-  sensor::Sensor *max_sensor_{nullptr};
-  sensor::Sensor *mean_sensor_{nullptr};
-  sensor::Sensor *center_sensor_{nullptr};
-  sensor::Sensor *ambient_sensor_{nullptr};
-  sensor::Sensor *frame_rate_sensor_{nullptr};
-  sensor::Sensor *i2c_errors_sensor_{nullptr};
-  sensor::Sensor *bad_pixels_sensor_{nullptr};
-  sensor::Sensor *supply_voltage_sensor_{nullptr};
 
   MLX90640Params params_{};
   uint16_t frame_[MLX_FRAME_WORDS]{};

@@ -77,7 +77,7 @@ class CanTools : public PollingComponent {
   void add_request(Request *request) { this->requests_.push_back(request); }
 
  protected:
-  void on_frame_(uint32_t can_id, bool extended_id, bool rtr, const Payload &frame);
+  void on_frame_(const canbus::CanFrame &can_frame);
   void send_(uint32_t can_id, const uint8_t *data, size_t len);
   void finish_(const char *reason);
 

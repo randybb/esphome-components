@@ -4,6 +4,7 @@
 #include <cstring>
 
 #include "esphome/core/alloc_helpers.h"
+#include "esphome/core/application.h"
 #include "esphome/core/helpers.h"
 #include "esphome/core/log.h"
 
@@ -12,8 +13,6 @@ namespace esphome::meshtastic_serial {
 static const char *const TAG = "meshtastic_serial";
 
 // From meshtastic/firmware src/mesh/StreamAPI.cpp, PhoneAPI.h and SerialModule.cpp, meshtastic/protobufs mesh.proto
-static constexpr uint8_t START1 = 0x94;
-static constexpr uint8_t START2 = 0xC3;
 static constexpr uint32_t NONCE_ONLY_CONFIG = 69420;  // SPECIAL_NONCE_ONLY_CONFIG: no node database
 static constexpr uint32_t NONCE_ONLY_NODES = 69421;   // SPECIAL_NONCE_ONLY_NODES: only the node database
 // the node drops the client after 15 min without a frame (SERIAL_CONNECTION_TIMEOUT)
@@ -317,37 +316,20 @@ void MeshtasticSerial::write_to_radio_(const std::string &to_radio) {
     ESP_LOGW(TAG, "ToRadio too long (%zu B)", to_radio.size());
     return;
   }
-  const uint8_t header[4] = {START1, START2, uint8_t(to_radio.size() >> 8), uint8_t(to_radio.size())};
+  uint8_t header[HEADER_SIZE] = {START1, START2};
+  put_be16(header + 2, to_radio.size());
   this->write_array(header, sizeof(header));
   this->write_array(reinterpret_cast<const uint8_t *>(to_radio.data()), to_radio.size());
 }
 
 void MeshtasticSerial::loop() {
-  uint8_t c;
-  while (this->available() && this->read_byte(&c)) {
-    // the same framing as the firmware's StreamAPI::readStream()
-    if (this->rx_pos_ == 0) {
-      if (c != START1)
-        continue;
-    } else if (this->rx_pos_ == 1) {
-      if (c != START2) {
-        this->rx_pos_ = c == START1 ? 1 : 0;
-        continue;
-      }
-    }
-    this->rx_[this->rx_pos_++] = c;
-    if (this->rx_pos_ < 4)
-      continue;
-    const size_t len = size_t(this->rx_[2]) << 8 | this->rx_[3];
-    if (len > MAX_FRAME) {
-      this->rx_pos_ = 0;
-      continue;
-    }
-    if (this->rx_pos_ == 4 + len) {
-      this->rx_pos_ = 0;
-      this->handle_from_radio_(&this->rx_[4], len);
-    }
-  }
+  this->read_frames(
+      this->reader_,
+      [this](const uint8_t *frame, size_t len) {
+        this->handle_from_radio_(frame + HEADER_SIZE, len - HEADER_SIZE);
+        return true;
+      },
+      App.get_loop_component_start_time(), this->last_rx_);
 }
 
 void MeshtasticSerial::handle_from_radio_(const uint8_t *data, size_t len) {

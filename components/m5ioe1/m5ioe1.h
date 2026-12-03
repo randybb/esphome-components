@@ -89,7 +89,6 @@ class M5IOE1Component : public Component,
   void start_aw8737a(bool enabled) { this->enable_aw8737a_pluse_(enabled); }
 
  protected:
-  static void IRAM_ATTR gpio_intr(M5IOE1Component *arg);
 
   bool digital_read_hw(uint8_t pin) override;
   bool digital_read_cache(uint8_t pin) override;

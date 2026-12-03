@@ -115,14 +115,12 @@ void MLX90640Camera::setup() {
   // Touched for every pixel, so keep it in internal RAM when possible.
   this->line_ = RAMAllocator<uint8_t>(RAMAllocator<uint8_t>::PREFER_INTERNAL).allocate(this->width_ * 3);
   if (this->line_ == nullptr) {
-    ESP_LOGE(TAG, "Out of memory for scanline buffer");
-    this->mark_failed();
+    this->mark_failed(LOG_STR("Out of memory for scanline buffer"));
     return;
   }
   // Low priority so encoding never starves Wi-Fi / the main loop.
   if (xTaskCreate(&MLX90640Camera::task_entry_, "mlx_cam", 10240, this, 1, &this->task_) != pdPASS) {
-    ESP_LOGE(TAG, "Failed to start encoder task");
-    this->mark_failed();
+    this->mark_failed(LOG_STR("Failed to start encoder task"));
     return;
   }
 }

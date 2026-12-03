@@ -15,9 +15,7 @@ static constexpr uint8_t POSITIVE_RESPONSE_OFFSET = 0x40;
 static constexpr size_t HEX_SIZE = format_hex_pretty_size(32);
 
 void CanTools::setup() {
-  this->canbus_->add_callback([this](uint32_t can_id, bool extended_id, bool rtr, const Payload &frame) {
-    this->on_frame_(can_id, extended_id, rtr, frame);
-  });
+  this->canbus_->add_frame_callback([this](const canbus::CanFrame &frame) { this->on_frame_(frame); });
 }
 
 void CanTools::update() {
@@ -46,23 +44,26 @@ void CanTools::update() {
   }
 }
 
-void CanTools::on_frame_(uint32_t can_id, bool extended_id, bool rtr, const Payload &frame) {
+void CanTools::on_frame_(const canbus::CanFrame &can_frame) {
   auto *req = this->active_;
-  if (req == nullptr || extended_id || rtr || can_id != req->response_can_id_ || frame.empty())
+  const uint8_t *frame = can_frame.data;
+  const size_t size = can_frame.payload_length();
+  if (req == nullptr || can_frame.use_extended_id || can_frame.remote_transmission_request ||
+      can_frame.can_id != req->response_can_id_ || size == 0)
     return;
   switch (frame[0] >> 4) {
     case 0: {  // single frame
       size_t len = frame[0] & 0x0F;
-      if (len == 0 || len >= frame.size())
+      if (len == 0 || len >= size)
         return;
-      this->rx_.assign(frame.begin() + 1, frame.begin() + 1 + len);
+      this->rx_.assign(frame + 1, frame + 1 + len);
       break;
     }
     case 1: {  // first frame: ask for the rest without block size or separation time limits
-      if (frame.size() < 8)
+      if (size < 8)
         return;
       this->rx_len_ = ((frame[0] & 0x0F) << 8) | frame[1];
-      this->rx_.assign(frame.begin() + 2, frame.end());
+      this->rx_.assign(frame + 2, frame + size);
       this->rx_seq_ = 1;
       const uint8_t flow_control[8] = {0x30};
       this->send_(req->can_id_, flow_control, sizeof(flow_control));
@@ -76,8 +77,8 @@ void CanTools::on_frame_(uint32_t can_id, bool extended_id, bool rtr, const Payl
         return;
       }
       this->rx_seq_ = (this->rx_seq_ + 1) & 0x0F;
-      size_t n = std::min(frame.size() - 1, this->rx_len_ - this->rx_.size());
-      this->rx_.insert(this->rx_.end(), frame.begin() + 1, frame.begin() + 1 + n);
+      size_t n = std::min(size - 1, this->rx_len_ - this->rx_.size());
+      this->rx_.insert(this->rx_.end(), frame + 1, frame + 1 + n);
       if (this->rx_.size() < this->rx_len_)
         return;
       break;

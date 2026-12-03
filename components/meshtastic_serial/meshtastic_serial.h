@@ -9,6 +9,7 @@
 #include "esphome/core/automation.h"
 #include "esphome/core/component.h"
 #include "esphome/core/defines.h"
+#include "esphome/core/frame_reader.h"
 #ifdef USE_SENSOR
 #include "esphome/components/sensor/sensor.h"
 #endif
@@ -22,6 +23,10 @@ static constexpr uint32_t PORT_NODEINFO = 4;
 static constexpr uint32_t PORT_ROUTING = 5;
 static constexpr uint32_t PORT_TELEMETRY = 67;
 static constexpr size_t MAX_FRAME = 512;  // MAX_TO_FROM_RADIO_SIZE in the firmware
+// StreamAPI framing (meshtastic/firmware src/mesh/StreamAPI.cpp): START1 START2 len16 BE, then the protobuf
+static constexpr uint8_t START1 = 0x94;
+static constexpr uint8_t START2 = 0xC3;
+static constexpr size_t HEADER_SIZE = 4;
 
 // How a packet reached the node
 struct RxInfo {
@@ -156,8 +161,10 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
   uint32_t node_num_{0};
   uint32_t last_id_{0};
   bool connected_{false};
-  std::array<uint8_t, 4 + MAX_FRAME> rx_{};
-  size_t rx_pos_{0};
+  LengthFrameReader<HEADER_SIZE + MAX_FRAME,
+                    FrameFormat<FrameHeader<START1, START2>, PayloadLengthU16BE<LengthField{.offset = 2}>>>
+      reader_;
+  uint32_t last_rx_{0};
 #ifdef USE_SENSOR
   struct NodeSensor {
     uint32_t node;

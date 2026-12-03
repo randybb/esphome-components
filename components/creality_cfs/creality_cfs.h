@@ -36,7 +36,7 @@ class CrealityCfsComponent : public Component, public pn5180::TagListener {
     this->creality_callback_.add(std::forward<F>(callback));
   }
 #ifdef USE_SENSOR
-  void set_length_sensor(sensor::Sensor *sensor) { this->length_sensor_ = sensor; }
+  SUB_SENSOR(length)
 #endif
 #ifdef USE_TEXT_SENSOR
   void add_text_sensor(text_sensor::TextSensor *sensor, uint8_t offset, uint8_t length, bool color) {
@@ -66,9 +66,6 @@ class CrealityCfsComponent : public Component, public pn5180::TagListener {
   std::string pending_data_;
   LazyCallbackManager<void(std::string, std::string)> creality_callback_;
 
-#ifdef USE_SENSOR
-  sensor::Sensor *length_sensor_{nullptr};
-#endif
 #ifdef USE_TEXT_SENSOR
   struct TextSensorField {
     text_sensor::TextSensor *sensor;

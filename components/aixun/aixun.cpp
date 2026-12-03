@@ -25,7 +25,8 @@ void Aixun::loop() {
   if (!connected)
     this->have_version_ = false;
 #ifdef USE_TEXT_SENSOR
-  if (connected && !this->have_version_ && (this->device_model_ != nullptr || this->firmware_version_ != nullptr) &&
+  if (connected && !this->have_version_ &&
+      (this->device_model_text_sensor_ != nullptr || this->firmware_version_text_sensor_ != nullptr) &&
       now - this->last_version_request_ > 2000) {
     this->send_("JC_version");
     this->last_version_request_ = now;
@@ -68,10 +69,8 @@ void Aixun::handle_line_(char *line) {
     ver[strcspn(ver, "{")] = '\0';
     ESP_LOGI(TAG, "Model %s, firmware %s", model, ver);
 #ifdef USE_TEXT_SENSOR
-    if (this->device_model_ != nullptr)
-      this->device_model_->publish_state(model);
-    if (this->firmware_version_ != nullptr)
-      this->firmware_version_->publish_state(ver);
+    PUBLISH_STATE(this->device_model_text_sensor_, model);
+    PUBLISH_STATE(this->firmware_version_text_sensor_, ver);
 #endif
     this->have_version_ = true;
     return;
@@ -98,8 +97,7 @@ void Aixun::handle_line_(char *line) {
       ESP_LOGD(TAG, "Current limits: DC %.3f A, Boot %.3f A", dc, batt);
       this->batt_limit_ = batt;
 #ifdef USE_NUMBER
-      if (this->dc_limit_number_ != nullptr)
-        this->dc_limit_number_->publish_state(dc);
+      PUBLISH_STATE(this->dc_limit_number_, dc);
 #endif
     }
     return;
@@ -327,12 +325,12 @@ void Aixun::h310d_update_() {
 #ifdef USE_TEXT_SENSOR
   if (this->h310d_info_dirty_) {
     this->h310d_info_dirty_ = false;
-    if (this->device_model_ != nullptr && !this->h310d_model_.empty())
-      this->device_model_->publish_state(this->h310d_model_);
-    if (this->serial_number_ != nullptr && !this->h310d_serial_.empty())
-      this->serial_number_->publish_state(this->h310d_serial_);
-    if (this->firmware_version_ != nullptr && !this->h310d_fw_.empty())
-      this->firmware_version_->publish_state(this->h310d_fw_);
+    if (this->device_model_text_sensor_ != nullptr && !this->h310d_model_.empty())
+      this->device_model_text_sensor_->publish_state(this->h310d_model_);
+    if (this->serial_number_text_sensor_ != nullptr && !this->h310d_serial_.empty())
+      this->serial_number_text_sensor_->publish_state(this->h310d_serial_);
+    if (this->firmware_version_text_sensor_ != nullptr && !this->h310d_fw_.empty())
+      this->firmware_version_text_sensor_->publish_state(this->h310d_fw_);
   }
 #endif
   if (this->h310d_st_fresh_) {
@@ -348,25 +346,26 @@ void Aixun::h310d_update_() {
 #endif
 #ifdef USE_NUMBER
     // Real setpoints, so presets and changes on the panel show up too.
-    if (this->temp_number_ != nullptr && this->temp_number_->state != this->h310d_st_set_temp_)
-      this->temp_number_->publish_state(this->h310d_st_set_temp_);
-    if (this->fan_number_ != nullptr && this->fan_number_->state != this->h310d_st_set_fan_)
-      this->fan_number_->publish_state(this->h310d_st_set_fan_);
+    if (this->target_temperature_number_ != nullptr &&
+        this->target_temperature_number_->state != this->h310d_st_set_temp_)
+      this->target_temperature_number_->publish_state(this->h310d_st_set_temp_);
+    if (this->fan_speed_number_ != nullptr && this->fan_speed_number_->state != this->h310d_st_set_fan_)
+      this->fan_speed_number_->publish_state(this->h310d_st_set_fan_);
 #endif
 #ifdef USE_TEXT_SENSOR
-    if (this->heater_status_ != nullptr) {
+    if (this->heater_status_text_sensor_ != nullptr) {
       const char *st = !this->h310d_st_busy_ ? "Standby" : (this->h310d_st_power_ > 0 ? "Heating" : "Cooling");
-      if (this->heater_status_->state != st)
-        this->heater_status_->publish_state(st);
+      if (this->heater_status_text_sensor_->state != st)
+        this->heater_status_text_sensor_->publish_state(st);
     }
 #endif
   }
 #ifdef USE_BINARY_SENSOR
   // STA mode = TLV 0x50 value '2' (on) / '1' (off); AP mode = TLV 0x53 value '4' (on) / '1' (off).
-  if (this->sta_bsensor_ != nullptr && this->h310d_sta_ != 0)
-    this->sta_bsensor_->publish_state(this->h310d_sta_ == '2');
-  if (this->ap_bsensor_ != nullptr && this->h310d_ap_ != 0)
-    this->ap_bsensor_->publish_state(this->h310d_ap_ == '4');
+  if (this->sta_binary_sensor_ != nullptr && this->h310d_sta_ != 0)
+    this->sta_binary_sensor_->publish_state(this->h310d_sta_ == '2');
+  if (this->ap_binary_sensor_ != nullptr && this->h310d_ap_ != 0)
+    this->ap_binary_sensor_->publish_state(this->h310d_ap_ == '4');
 #endif
 }
 
@@ -374,8 +373,8 @@ void Aixun::dump_config() {
   ESP_LOGCONFIG(TAG, "Aixun:");
   LOG_UPDATE_INTERVAL(this);
 #ifdef USE_TEXT_SENSOR
-  LOG_TEXT_SENSOR("  ", "Device model", this->device_model_);
-  LOG_TEXT_SENSOR("  ", "Firmware version", this->firmware_version_);
+  LOG_TEXT_SENSOR("  ", "Device model", this->device_model_text_sensor_);
+  LOG_TEXT_SENSOR("  ", "Firmware version", this->firmware_version_text_sensor_);
 #endif
 #ifdef USE_SENSOR
   static constexpr const char *OUTPUT_NAMES[3] = {"PD+QC", "Boot", "DC"};

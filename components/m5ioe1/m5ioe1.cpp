@@ -104,9 +104,7 @@ void M5IOE1Component::setup() {
                                     reinterpret_cast<uint8_t *>(&this->pwm_freq_), 2));
 
   // Attach GPIO Interrupt
-  if (this->interrupt_pin_ != nullptr) {
-    this->interrupt_pin_->setup();
-    this->interrupt_pin_->attach_interrupt(&M5IOE1Component::gpio_intr, this, gpio::INTERRUPT_FALLING_EDGE);
+  if (setup_wake_interrupt(this->interrupt_pin_, this, gpio::INTERRUPT_FALLING_EDGE)) {
     // Don't invalidate cache on read — only invalidate when interrupt fires
     this->set_invalidate_on_read_(false);
   }
@@ -117,8 +115,6 @@ void M5IOE1Component::setup() {
   
   ESP_LOGD(TAG, "M5IOE1 Setup finished.");
 }
-
-void IRAM_ATTR M5IOE1Component::gpio_intr(M5IOE1Component *arg) { arg->enable_loop_soon_any_context(); }
 
 // Clear the cache at the start of each loop.
 void M5IOE1Component::loop() {

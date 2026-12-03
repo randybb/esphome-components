@@ -44,10 +44,8 @@ static bool f4_sector(uint32_t offset, uint32_t *index, uint32_t *start, uint32_
 }
 
 void STM32Bootloader::setup() {
-  this->boot0_->setup();
-  this->boot0_->digital_write(false);
-  this->reset_->setup();
-  this->reset_->digital_write(true);
+  setup_output_pin(this->boot0_, false);
+  setup_output_pin(this->reset_, true);
 }
 
 void STM32Bootloader::dump_config() {
@@ -58,9 +56,7 @@ void STM32Bootloader::dump_config() {
 
 void STM32Bootloader::reset_target() {
   this->boot0_->digital_write(false);
-  this->reset_->digital_write(false);
-  delay(10);
-  this->reset_->digital_write(true);
+  pulse_reset(this->reset_, {.low_ms = 10});
 }
 
 bool STM32Bootloader::read_bytes_(uint8_t *data, size_t len, uint32_t timeout_ms) {
@@ -117,10 +113,7 @@ bool STM32Bootloader::enter_() {
   this->parent_->load_settings(false);
 
   this->boot0_->digital_write(true);
-  this->reset_->digital_write(false);
-  delay(10);
-  this->reset_->digital_write(true);
-  delay(100);  // ROM bootloader start-up
+  pulse_reset(this->reset_, {.low_ms = 10, .high_after_ms = 100});  // then the ROM bootloader starts
   this->discard_available();
   uint8_t b;
 

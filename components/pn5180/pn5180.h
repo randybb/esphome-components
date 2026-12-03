@@ -47,7 +47,7 @@ class PN5180 final : public PollingComponent,
   void set_reset_pin(GPIOPin *pin) { this->reset_pin_ = pin; }
   void set_irq_pin(InternalGPIOPin *pin) { this->irq_pin_ = pin; }
 #ifdef USE_TEXT_SENSOR
-  void set_uid_text_sensor(text_sensor::TextSensor *sensor) { this->uid_text_sensor_ = sensor; }
+  SUB_TEXT_SENSOR(uid)
 #endif
 
 #ifdef PN5180_LISTENER_COUNT
@@ -108,15 +108,11 @@ class PN5180 final : public PollingComponent,
   void on_response_(bool ok);
   void read_next_();
   void write_next_();
-  static void gpio_intr(PN5180 *arg);
 
   GPIOPin *busy_pin_{nullptr};
   GPIOPin *reset_pin_{nullptr};
   InternalGPIOPin *irq_pin_{nullptr};
   bool irq_active_high_{true};
-#ifdef USE_TEXT_SENSOR
-  text_sensor::TextSensor *uid_text_sensor_{nullptr};
-#endif
 
   State state_{State::IDLE};
   // The last answer of a tag, filled by receive_()

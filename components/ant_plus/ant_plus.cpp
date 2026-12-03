@@ -176,10 +176,9 @@ void AntPlusDevice::decode_power_(const uint8_t *page) {
   // standard power-only page: [3] instantaneous cadence (rpm), [6-7] instantaneous power (W)
   if (page[0] != 0x10)
     return;
-  if (this->cadence_ != nullptr && page[3] != 0xFF)
-    this->cadence_->publish_state(page[3]);
-  if (this->power_ != nullptr)
-    this->power_->publish_state(page[6] | (page[7] << 8));
+  if (this->cadence_sensor_ != nullptr && page[3] != 0xFF)
+    this->cadence_sensor_->publish_state(page[3]);
+  PUBLISH_STATE(this->power_sensor_, page[6] | (page[7] << 8));
 #endif
 }
 
@@ -200,16 +199,13 @@ void AntPlusDevice::decode_speed_(const uint8_t *page, uint32_t now) {
 #ifdef USE_SENSOR
   if (delta_revolutions != 0 && delta_time != 0) {
     this->total_speed_distance_ += delta_revolutions * this->wheel_circumference_;
-    if (this->speed_ != nullptr)
-      this->speed_->publish_state(delta_revolutions * this->wheel_circumference_ * 1024.0f / delta_time);
-    if (this->distance_ != nullptr)
-      this->distance_->publish_state(this->total_speed_distance_);
+    PUBLISH_STATE(this->speed_sensor_, delta_revolutions * this->wheel_circumference_ * 1024.0f / delta_time);
+    PUBLISH_STATE(this->distance_sensor_, this->total_speed_distance_);
     this->last_revolution_ms_ = now;
     this->stopped_ = false;
   } else if (!this->stopped_ && now - this->last_revolution_ms_ > 3000) {
     // no wheel event for 3 s: the wheel stands still (the sensor keeps sending)
-    if (this->speed_ != nullptr)
-      this->speed_->publish_state(0);
+    PUBLISH_STATE(this->speed_sensor_, 0);
     this->stopped_ = true;
   }
 #endif
@@ -262,17 +258,13 @@ void AntPlusDevice::publish_radar_(int count, uint8_t range, uint8_t speed, bool
   ESP_LOGD(TAG, "Radar %" PRIu32 ": %d vehicles, nearest %.1f m closing at %.1f m/s%s", this->ant_id_, count,
            range * 3.125f, speed * 3.04f, fast ? ", fast" : "");
 #ifdef USE_SENSOR
-  if (this->targets_ != nullptr)
-    this->targets_->publish_state(count < 0 ? NAN : count);
+  PUBLISH_STATE(this->targets_sensor_, count < 0 ? NAN : count);
   // nearest target; nothing when there's none
-  if (this->distance_ != nullptr)
-    this->distance_->publish_state(count > 0 ? range * 3.125f : NAN);
-  if (this->speed_ != nullptr)
-    this->speed_->publish_state(count > 0 ? speed * 3.04f : NAN);
+  PUBLISH_STATE(this->distance_sensor_, count > 0 ? range * 3.125f : NAN);
+  PUBLISH_STATE(this->speed_sensor_, count > 0 ? speed * 3.04f : NAN);
 #endif
 #ifdef USE_BINARY_SENSOR
-  if (this->fast_approach_ != nullptr)
-    this->fast_approach_->publish_state(fast);
+  PUBLISH_STATE(this->fast_approach_binary_sensor_, fast);
 #endif
 }
 
@@ -290,8 +282,7 @@ void AntPlusDevice::decode_shifting_battery_(const uint8_t *page) {
   bool low = false;
   for (uint8_t s : this->battery_status_)
     low |= s >= 4;
-  if (this->battery_low_ != nullptr)
-    this->battery_low_->publish_state(low);
+  PUBLISH_STATE(this->battery_low_binary_sensor_, low);
 #endif
 }
 
@@ -301,11 +292,10 @@ void AntPlusDevice::decode_heart_rate_(const uint8_t *page) {
     return;  // not an HRM page
 #ifdef USE_SENSOR
   // byte 7 of every HRM page is the computed heart rate
-  if (this->heart_rate_ != nullptr)
-    this->heart_rate_->publish_state(page[7]);
+  PUBLISH_STATE(this->heart_rate_sensor_, page[7]);
   if (number == HRM_PAGE_BATTERY) {
-    if (this->battery_level_ != nullptr && page[1] <= 100)
-      this->battery_level_->publish_state(page[1]);
+    if (this->battery_level_sensor_ != nullptr && page[1] <= 100)
+      this->battery_level_sensor_->publish_state(page[1]);
     this->decode_battery_(page[2], page[3]);
   }
 #endif
@@ -317,8 +307,7 @@ void AntPlusDevice::decode_fitness_equipment_(const uint8_t *page) {
   // bits 4-6 of byte 7 are the FE state on every FE-specific page
   uint8_t state = (page[7] >> 4) & 0x07;
 #ifdef USE_BINARY_SENSOR
-  if (this->in_use_ != nullptr)
-    this->in_use_->publish_state(state == FE_STATE_IN_USE);
+  PUBLISH_STATE(this->in_use_binary_sensor_, state == FE_STATE_IN_USE);
 #endif
 #ifdef USE_SENSOR
   if (page[0] == FE_PAGE_GENERAL) {
@@ -326,20 +315,19 @@ void AntPlusDevice::decode_fitness_equipment_(const uint8_t *page) {
     if (this->last_distance_ >= 0)
       this->total_distance_ += (page[3] - this->last_distance_) & 0xFF;
     this->last_distance_ = page[3];
-    if (this->distance_ != nullptr)
-      this->distance_->publish_state(this->total_distance_);
+    PUBLISH_STATE(this->distance_sensor_, this->total_distance_);
     uint16_t speed = page[4] | (page[5] << 8);
-    if (this->speed_ != nullptr && speed != 0xFFFF)
-      this->speed_->publish_state(speed * 0.001f);
-    if (this->heart_rate_ != nullptr && page[6] != 0xFF)
-      this->heart_rate_->publish_state(page[6]);
+    if (this->speed_sensor_ != nullptr && speed != 0xFFFF)
+      this->speed_sensor_->publish_state(speed * 0.001f);
+    if (this->heart_rate_sensor_ != nullptr && page[6] != 0xFF)
+      this->heart_rate_sensor_->publish_state(page[6]);
   } else if (page[0] == FE_PAGE_ROWER) {
     // [4] stroke rate (strokes/min), [5-6] instantaneous power in W
-    if (this->cadence_ != nullptr && page[4] != 0xFF)
-      this->cadence_->publish_state(page[4]);
+    if (this->cadence_sensor_ != nullptr && page[4] != 0xFF)
+      this->cadence_sensor_->publish_state(page[4]);
     uint16_t power = page[5] | (page[6] << 8);
-    if (this->power_ != nullptr && power != 0xFFFF)
-      this->power_->publish_state(power);
+    if (this->power_sensor_ != nullptr && power != 0xFFFF)
+      this->power_sensor_->publish_state(power);
   }
 #endif
 }
@@ -357,26 +345,26 @@ void AntPlusDevice::decode_temperature_(const uint8_t *page) {
     int16_t value = raw & 0x800 ? static_cast<int16_t>(raw | 0xF000) : static_cast<int16_t>(raw);
     s->publish_state(value * 0.1f);
   };
-  publish_12bit(this->temperature_min_, page[3] | ((page[4] >> 4) << 8));
-  publish_12bit(this->temperature_max_, (page[4] & 0x0F) | (page[5] << 4));
+  publish_12bit(this->temperature_min_sensor_, page[3] | ((page[4] >> 4) << 8));
+  publish_12bit(this->temperature_max_sensor_, (page[4] & 0x0F) | (page[5] << 4));
   // [6-7] current temperature, signed, 0.01 degC
   int16_t temperature = static_cast<int16_t>(page[6] | (page[7] << 8));
-  if (this->temperature_ != nullptr && temperature != INT16_MIN)
-    this->temperature_->publish_state(temperature * 0.01f);
+  if (this->temperature_sensor_ != nullptr && temperature != INT16_MIN)
+    this->temperature_sensor_->publish_state(temperature * 0.01f);
 #endif
 }
 
 void AntPlusDevice::decode_battery_(uint8_t fractional, uint8_t coarse) {
 #ifdef USE_SENSOR
   // coarse volts in bits 0-3 (0xF = invalid), fraction in 1/256 V
-  if (this->battery_voltage_ != nullptr && (coarse & 0x0F) != 0x0F)
-    this->battery_voltage_->publish_state((coarse & 0x0F) + fractional / 256.0f);
+  if (this->battery_voltage_sensor_ != nullptr && (coarse & 0x0F) != 0x0F)
+    this->battery_voltage_sensor_->publish_state((coarse & 0x0F) + fractional / 256.0f);
 #endif
 #ifdef USE_BINARY_SENSOR
   // status in bits 4-6: 1 new, 2 good, 3 ok, 4 low, 5 critical (0, 6, 7 = none)
   uint8_t status = (coarse >> 4) & 0x07;
-  if (this->battery_low_ != nullptr && status >= 1 && status <= 5)
-    this->battery_low_->publish_state(status >= 4);
+  if (this->battery_low_binary_sensor_ != nullptr && status >= 1 && status <= 5)
+    this->battery_low_binary_sensor_->publish_state(status >= 4);
 #endif
 }
 
@@ -386,15 +374,14 @@ void AntPlusDevice::check_stale(uint32_t now) {
   ESP_LOGI(TAG, "Lost %s %" PRIu32, type_name(this->type_), this->ant_id_);
   this->set_connected_(false);
 #ifdef USE_SENSOR
-  for (auto *s : {this->heart_rate_, this->power_, this->cadence_, this->speed_, this->temperature_,
-                  this->temperature_min_, this->temperature_max_}) {
+  for (auto *s : {this->heart_rate_sensor_, this->power_sensor_, this->cadence_sensor_, this->speed_sensor_,
+                  this->temperature_sensor_, this->temperature_min_sensor_, this->temperature_max_sensor_}) {
     if (s != nullptr)
       s->publish_state(NAN);
   }
 #endif
 #ifdef USE_BINARY_SENSOR
-  if (this->in_use_ != nullptr)
-    this->in_use_->publish_state(false);
+  PUBLISH_STATE(this->in_use_binary_sensor_, false);
 #endif
   if (this->type_ == DeviceType::BIKE_RADAR) {
     this->radar_targets_.fill(0);
@@ -405,8 +392,7 @@ void AntPlusDevice::check_stale(uint32_t now) {
 void AntPlusDevice::set_connected_(bool connected) {
   this->connected_state_ = connected;
 #ifdef USE_BINARY_SENSOR
-  if (this->connected_ != nullptr)
-    this->connected_->publish_state(connected);
+  PUBLISH_STATE(this->connected_binary_sensor_, connected);
 #endif
 }
 
@@ -628,7 +614,7 @@ void AntPlus::setup() {
     }
   }
 #ifdef USE_BINARY_SENSOR
-  if (this->unknown_device_ != nullptr)
+  if (this->unknown_device_binary_sensor_ != nullptr)
     this->discovery_ = this->setup_discovery_channel_(this->devices_.size());
 #endif
 
@@ -732,10 +718,8 @@ void AntPlus::loop() {
   if (this->unknown_state_ && now - this->last_unknown_ms_ > STALE_MS)
     this->unknown_state_ = false;
 #ifdef USE_BINARY_SENSOR
-  if (this->connected_ != nullptr)
-    this->connected_->publish_state(any_connected);
-  if (this->unknown_device_ != nullptr)
-    this->unknown_device_->publish_state(this->unknown_state_);
+  PUBLISH_STATE(this->connected_binary_sensor_, any_connected);
+  PUBLISH_STATE(this->unknown_device_binary_sensor_, this->unknown_state_);
 #endif
   if (uint32_t dropped = this->dropped_.exchange(0); dropped != 0)
     ESP_LOGW(TAG, "%" PRIu32 " ANT messages dropped", dropped);
