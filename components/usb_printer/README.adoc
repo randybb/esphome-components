@@ -1,0 +1,40 @@
+= usb_printer
+
+Raw TCP print server (JetDirect, port 9100) for a printer on the USB OTG port
+of an ESP32-S2, S3 or P4. Bytes from the TCP client go to the bulk OUT endpoint
+of the printer class interface (0x07), bytes from its bulk IN endpoint go back
+to the client, so drivers that read status over the connection (Brother QL)
+work too. Nothing is parsed, any language the printer speaks passes through
+(Brother raster, ESC/POS, ZPL).
+
+One client at a time. A connection is accepted only while the printer is
+connected; until then it waits in the listen backlog. A failed USB transfer or
+an unplugged printer closes the connection, the rest of that job is dropped.
+
+Listens on IPv6 when the network has it (v4 clients come in mapped), so it works
+on IPv6-only devices too.
+
+== Configuration
+
+[source,yaml]
+----
+usb_host:
+
+usb_printer:
+  - vid: 0x04F9     # Brother; optional, 0 (default) takes any printer
+    port: 9100      # default
+----
+
+`vid`, `pid`, `manufacturer`, `product` and `interface_description` filter the
+device as in `usb_host` devices. Several printers need a hub
+(`usb_host: enable_hubs: true`), a filter and a port each.
+
+A Brother QL with the Editor Lite LED on is a mass storage device, not a
+printer; press the Editor Lite button until the LED is off.
+
+== Use
+
+Labelburg / brother_ql: `tcp://<device>:9100`. CUPS: `socket://<device>:9100`.
+
+Throughput is bounded by full speed USB in 64-byte transfers, up to eight in
+flight; the loop runs at full speed while a client is connected.

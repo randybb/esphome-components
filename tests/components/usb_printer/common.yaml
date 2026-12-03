@@ -1,0 +1,12 @@
+wifi:
+  ssid: MySSID
+  password: password1
+
+usb_host:
+
+usb_printer:
+  - id: brother_ql
+    vid: 0x04F9
+    pid: 0x2042
+  - id: any_printer
+    port: 9101
