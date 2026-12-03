@@ -33,6 +33,7 @@ external_components:
 |link:components/openprinttag/[openprinttag] |OpenPrintTag filament spool tags read by pn5180: sensors, raw record for the Home Assistant integration, writing the consumed weight
 |link:components/p9813/[p9813] |P9813 RGB LED drivers with each channel as a separate output, e.g. for single-color LEDs on cut chainable modules
 |link:components/pn5180/[pn5180] |PN5180 tag reader: ISO 15693 tags with their memory, UIDs of ISO 14443A tags (NTAG, MIFARE), a general tag reader for Home Assistant
+|link:components/robot_face/[robot_face] |Animated robot face (two eyes, optional mouth) drawn into any display: moods, gaze and blinks ease between states (StackChan)
 |link:components/stm32_bootloader/[stm32_bootloader] |Flashes an STM32F1/F4 over HTTP through its ROM UART bootloader, BOOT0 and NRST driven by the ESP
 |link:components/swd/[swd] |SWD probe on two GPIOs: SEGGER RTT of a Cortex-M target to the log, target reset, flashing STM32F1/F4 over HTTP
 |===
