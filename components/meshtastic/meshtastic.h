@@ -3,6 +3,7 @@
 #include <array>
 #include <cmath>
 #include <map>
+#include <span>
 #include <string>
 #include <vector>
 
@@ -56,7 +57,7 @@ class Meshtastic : public Component, public sx127x::SX127xListener, public Paren
   void setup() override;
   void dump_config() override;
   float get_setup_priority() const override { return setup_priority::DATA; }
-  void on_packet(const std::vector<uint8_t> &packet, float rssi, float snr) override;
+  void on_packet(std::span<const uint8_t> packet, float rssi, float snr) override;
 
   void set_channel(const std::string &name, const std::vector<uint8_t> &key);
   void set_node_id(uint32_t node_id) { this->node_id_ = node_id; }

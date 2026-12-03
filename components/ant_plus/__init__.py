@@ -313,7 +313,7 @@ CONFIG_SCHEMA = cv.All(
         {
             cv.GenerateID(): cv.declare_id(AntPlus),
             # the ANT+ network key, from thisisant.com (ANT+ Adopter)
-            cv.Required(CONF_NETWORK_KEY): network_key,
+            cv.Required(CONF_NETWORK_KEY): cv.sensitive(network_key),
             cv.Optional(CONF_DEVICES, default=[]): cv.ensure_list(DEVICE_SCHEMA),
             # this node as ANT+ sensors, for watches and bike computers
             cv.Optional(CONF_TRANSMITTERS, default=[]): cv.ensure_list(

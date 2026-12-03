@@ -249,10 +249,10 @@ static float as_float(uint64_t bits) {
   return f;
 }
 
-void Meshtastic::on_packet(const std::vector<uint8_t> &packet, float rssi, float snr) {
+void Meshtastic::on_packet(std::span<const uint8_t> packet, float rssi, float snr) {
   if (packet.size() < HEADER_SIZE)
     return;
-  ESP_LOGV(TAG, "Packet %s", format_hex_pretty(packet).c_str());
+  ESP_LOGV(TAG, "Packet %s", format_hex_pretty(packet.data(), packet.size()).c_str());
   const uint32_t to = get_le32(&packet[0]);
   const uint32_t from = get_le32(&packet[4]);
   const uint32_t id = get_le32(&packet[8]);

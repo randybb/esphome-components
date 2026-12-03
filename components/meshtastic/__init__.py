@@ -52,7 +52,7 @@ CONFIG_SCHEMA = cv.All(
             cv.Optional(CONF_CHANNEL, default="LongFast"): cv.All(
                 cv.string_strict, cv.Length(min=1, max=11)
             ),
-            cv.Optional(CONF_KEY, default="AQ=="): channel_key,
+            cv.Optional(CONF_KEY, default="AQ=="): cv.sensitive(channel_key),
             cv.Optional(CONF_NODE_ID): node_id,
             cv.Optional(CONF_LONG_NAME): cv.All(cv.string_strict, cv.Length(min=1, max=39)),
             cv.Optional(CONF_SHORT_NAME): cv.All(cv.string_strict, cv.Length(min=1, max=4)),
