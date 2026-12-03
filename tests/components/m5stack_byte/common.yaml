@@ -1,0 +1,16 @@
+m5stack_byte:
+  - id: byte_button
+    buttons:
+      - name: Key 1
+      - name: Key 2
+  - id: byte_switch
+    address: 0x46
+    buttons:
+      - name: Switch 1
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static const uint8_t rgb[3] = {255, 0, 0};
+          id(byte_button).set_leds(rgb, 1);

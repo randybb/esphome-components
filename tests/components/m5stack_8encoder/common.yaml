@@ -1,0 +1,19 @@
+m5stack_8encoder:
+  - id: enc
+    encoders:
+      - name: Encoder 1
+      - name: Encoder 2
+        min_value: 0
+        max_value: 8
+    buttons:
+      - name: Encoder Button 1
+    switch:
+      name: Switch
+
+interval:
+  - interval: 1s
+    then:
+      - lambda: |-
+          static const uint8_t rgb[6] = {0, 255, 0, 0, 0, 255};
+          id(enc).set_leds(rgb, 2);
+          id(enc).reset_counter(0);
