@@ -23,7 +23,7 @@ external_components:
 |link:components/creality_cfs/[creality_cfs] |Creality CFS filament tags (MIFARE Classic) read by pn5180: decrypted record, sensors, writing tags
 |link:components/esp32_ble/[esp32_ble] |Core esp32_ble (ESPHome dev 7c777ed) with one change: raw advertisements such as an iBeacon stay on air from boot when no service, data or name is advertised, instead of alternating with an empty standard advertisement every `advertising_cycle_time` (10 s)
 |link:components/m5ioe1/[m5ioe1] |M5Stack M5IOE1 I/O expander (e.g. in StackChan): GPIO, PWM, ADC, temperature, RGB LEDs, from m5stack/esphome-yaml with the light ported to ESPHome 2026.12
-|link:components/m5stack_8encoder/[m5stack_8encoder] |M5Stack Unit 8Encoder: 8 encoder counters, their buttons, the toggle switch, RGB LEDs from lambdas
+|link:components/m5stack_8encoder/[m5stack_8encoder] |M5Stack Unit 8Encoder (unit firmware V2+): 8 encoder counters in detents, their buttons, the toggle switch, RGB LEDs from lambdas
 |link:components/m5stack_byte/[m5stack_byte] |M5Stack Unit ByteButton / ByteSwitch: 8 inputs as binary sensors, RGB LEDs from lambdas
 |link:components/m5stack_keyboard/[m5stack_keyboard] |M5Stack I2C keyboards (Faces QWERTY, CardKB) as a key provider for key_collector
 |link:components/m5stack_st7789v2/[m5stack_st7789v2] |M5Stack Unit LCD (ST7789V2 behind the unit's ESP32 on I2C) as a color display, only changed rows are sent, RLE compressed

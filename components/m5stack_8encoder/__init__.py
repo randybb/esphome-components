@@ -21,7 +21,7 @@ CONFIG_SCHEMA = (
     cv.Schema(
         {
             cv.GenerateID(): cv.declare_id(Unit8Encoder),
-            # counter, int32; with min/max the unit's counter is held in that range (a position, e.g. 0..8)
+            # counter in detents (the unit counts 2 per detent), int32; with min/max held in that range (a position, e.g. 0..8)
             cv.Optional(CONF_ENCODERS): cv.All(
                 cv.ensure_list(
                     sensor.sensor_schema(accuracy_decimals=0).extend(
