@@ -47,6 +47,8 @@ class BLEAdvertising {
   /// Whether the standard advertisement has anything to offer (services, data, appearance, name in the packet,
   /// or the connectable advertising a BLE server needs). When it has not, raw advertisements (e.g. an iBeacon)
   /// get the air to themselves instead of alternating with an empty one every advertising_cycle_time.
+  /// Upstream (esphome#23800) keys on USE_ESP32_BLE_SERVER_ADVERTISING; the stock esp32_ble_server does not
+  /// emit it, so here any server keeps the slot.
   bool has_services_() const {
 #ifdef USE_ESP32_BLE_SERVER
     return true;
