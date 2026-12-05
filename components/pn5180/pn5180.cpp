@@ -450,6 +450,11 @@ bool PN5180::write(const char *uid, size_t offset, const uint8_t *data, size_t l
     ESP_LOGW(TAG, "Write: reader busy");
     return false;
   }
+  // A poll ends with the ISO 14443A configuration loaded, and a write can come between polls
+  if (!this->set_type_a_(false)) {
+    ESP_LOGW(TAG, "Write: loading the ISO 15693 configuration failed");
+    return false;
+  }
   // Only the blocks that differ; memory_ holds the new content until the tag is read again
   this->write_blocks_.reset();
   for (size_t i = 0; i < len; i++) {
