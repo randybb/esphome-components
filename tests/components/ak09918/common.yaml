@@ -1,0 +1,11 @@
+sensor:
+  - platform: ak09918
+    update_interval: 200ms
+    field_strength_x:
+      name: Field X
+    field_strength_y:
+      name: Field Y
+    field_strength_z:
+      name: Field Z
+    heading:
+      name: Heading

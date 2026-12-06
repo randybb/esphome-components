@@ -1,0 +1,16 @@
+motion:
+  - platform: icm20600
+    id: imu
+    accelerometer_range: 4G
+    gyroscope_range: 500DPS
+    update_interval: 100ms
+
+sensor:
+  - platform: icm20600
+    name: IMU Temperature
+  - platform: motion
+    type: pitch
+    name: Pitch
+  - platform: motion
+    type: roll
+    name: Roll
