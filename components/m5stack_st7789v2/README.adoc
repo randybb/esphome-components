@@ -13,8 +13,9 @@ pass. A busy frame, e.g. a photo, is about 1.7 s at 400 kHz and does not block
 anything; text on a solid background is several times faster. Good for dashboards,
 too slow for animation.
 
-If the unit stops answering (unplugged, restarted) it is reconnected on the
-next `update` and gets the whole frame again.
+If the unit stops answering (unplugged, restarted; three failed transactions
+in a row) it is reconnected on the next `update` and gets the whole frame again.
+A row whose write failed is sent again whole.
 
 == Configuration
 
@@ -68,5 +69,9 @@ apply. At runtime, from a lambda:
   connect and ESPHome's `rotation` is applied in the frame.
 * The unit has its own command buffer; the free slots are read before
   sending and a pixel row is charged a slot per 4 pixels, as LovyanGFX does.
+* An I2C write is at most 256 bytes (the RP2040 Wire buffer): a row that RLE
+  does not shrink below that goes out raw in two halves.
+* A brightness set while the panel sleeps is sent with the wake-up, the unit
+  would turn the backlight on at once.
 * After it answers its ID the unit needs about 250 ms before it draws, the
   component waits 300 ms once per (re)connect.

@@ -26,6 +26,10 @@ static constexpr uint8_t CMD_WRITE_RLE_16 = 0x4A;   // RGB565 high byte first: [
 
 // Time spent sending rows per loop().
 static constexpr uint32_t LOOP_BUDGET_MS = 20;
+// Largest I2C write: the RP2040 Wire library buffers 256 bytes.
+static constexpr size_t MAX_WRITE = 256;
+// Failed transactions in a row before the unit is treated as gone.
+static constexpr uint8_t MAX_FAILURES = 3;
 
 void M5StackST7789V2::setup() {
   this->init_internal_(WIDTH * HEIGHT * 2);
@@ -51,6 +55,7 @@ bool M5StackST7789V2::connect_() {
   const uint8_t rotate[] = {CMD_ROTATE, 0};
   this->write(rotate, sizeof(rotate));
   this->connected_ = true;
+  this->failures_ = 0;
   this->free_ = 0;
   this->set_brightness(this->brightness_ / 255.0f);
   this->set_invert(this->invert_);
@@ -72,7 +77,8 @@ void M5StackST7789V2::update() {
 
 void M5StackST7789V2::set_brightness(float brightness) {
   this->brightness_ = lroundf(brightness * 255);
-  if (!this->connected_)
+  // The unit turns the backlight on at any brightness command, waking up sends the level.
+  if (!this->connected_ || this->sleep_)
     return;
   this->command_(CMD_BRIGHTNESS, this->brightness_);
 }
@@ -90,6 +96,9 @@ void M5StackST7789V2::set_sleep(bool sleep) {
   this->sleep_ = sleep;
   if (!this->connected_)
     return;
+  // Waking up restores the last level the unit was sent, the current one goes first.
+  if (!sleep)
+    this->command_(CMD_BRIGHTNESS, this->brightness_);
   this->command_(CMD_SET_SLEEP, sleep);
   if (wake) {
     memset(this->sent_hash_, 0, sizeof(this->sent_hash_));
@@ -108,7 +117,7 @@ void M5StackST7789V2::command_(uint8_t cmd, uint8_t value) {
 bool M5StackST7789V2::wait_buffer_(uint8_t needed) {
   if (this->free_ < needed) {
     uint8_t cmd = CMD_READ_BUFCOUNT;
-    if (this->write(&cmd, 1) != i2c::ERROR_OK || this->read(&this->free_, 1) != i2c::ERROR_OK) {
+    if (!this->bus_ok_(this->write(&cmd, 1) == i2c::ERROR_OK && this->read(&this->free_, 1) == i2c::ERROR_OK)) {
       this->free_ = 0;
       return false;
     }
@@ -130,7 +139,7 @@ static uint32_t row_hash(const uint8_t *row) {
 
 // A row as CMD_WRITE_RLE_16 into out (1 + WIDTH * 3 bytes), returns its length. Runs of 2+ equal
 // pixels are 3 bytes, the pixels between them go out as literals. A busy row can come out longer
-// than raw, it is sent as CMD_WRITE_RAW_16 then.
+// than MAX_WRITE, it is sent as two CMD_WRITE_RAW_16 halves then (0 returned).
 static size_t encode_rle(const uint8_t *px, uint8_t *out) {
   auto same = [px](int a, int b) { return px[a * 2] == px[b * 2] && px[a * 2 + 1] == px[b * 2 + 1]; };
   size_t n = 0;
@@ -160,12 +169,18 @@ static size_t encode_rle(const uint8_t *px, uint8_t *out) {
     n += lit * 2;
     x += lit;
   }
-  if (n > 1 + WIDTH * 2) {
-    out[0] = CMD_WRITE_RAW_16;
-    memcpy(out + 1, px, WIDTH * 2);
-    n = 1 + WIDTH * 2;
+  return n > MAX_WRITE ? 0 : n;
+}
+
+// Counts a failed transaction, the unit is dropped after MAX_FAILURES in a row.
+bool M5StackST7789V2::bus_ok_(bool ok) {
+  if (ok) {
+    this->failures_ = 0;
+  } else if (++this->failures_ >= MAX_FAILURES) {
+    ESP_LOGW(TAG, "Unit LCD lost, reconnecting on the next update");
+    this->connected_ = false;
   }
-  return n;
+  return ok;
 }
 
 void M5StackST7789V2::loop() {
@@ -180,14 +195,24 @@ void M5StackST7789V2::loop() {
     }
     uint8_t row[1 + WIDTH * 3];
     const size_t len = encode_rle(pixels, row);
-    if (!this->wait_buffer_(2 + len / 8 + 1))
+    if (!this->wait_buffer_(2 + (len ? len : WIDTH * 2) / 8 + 1))
       return;
     const uint8_t window[] = {CMD_CASET, 0, WIDTH - 1, CMD_RASET, uint8_t(y), uint8_t(y)};
-    if (this->write(window, sizeof(window)) != i2c::ERROR_OK || this->write(row, len) != i2c::ERROR_OK) {
-      ESP_LOGW(TAG, "Unit LCD lost, reconnecting on the next update");
-      this->connected_ = false;
-      return;
+    bool ok = this->write(window, sizeof(window)) == i2c::ERROR_OK;
+    if (ok && len) {
+      ok = this->write(row, len) == i2c::ERROR_OK;
+    } else if (ok) {
+      // The unit keeps its write pointer between transactions, the row goes out in two halves.
+      for (int x = 0; ok && x < WIDTH; x += WIDTH / 2 + 1) {
+        const int n = std::min(WIDTH / 2 + 1, WIDTH - x);
+        row[0] = CMD_WRITE_RAW_16;
+        memcpy(row + 1, pixels + x * 2, n * 2);
+        ok = this->write(row, 1 + n * 2) == i2c::ERROR_OK;
+      }
     }
+    // The row may have reached the panel in part, it goes out again whole with a new window.
+    if (!this->bus_ok_(ok))
+      return;
     this->sent_hash_[y] = hash;
     this->row_++;
   }

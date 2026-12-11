@@ -40,8 +40,10 @@ class M5StackST7789V2 : public display::DisplayBuffer, public i2c::I2CDevice {
   bool connect_();
   void command_(uint8_t cmd, uint8_t value);
   bool wait_buffer_(uint8_t needed);
+  bool bus_ok_(bool ok);
 
   bool connected_{false};
+  uint8_t failures_{0};
   uint8_t brightness_{255};
   bool invert_{false};
   bool sleep_{false};
