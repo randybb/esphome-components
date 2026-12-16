@@ -17,9 +17,9 @@ UART. It builds on ESP32 and on the zephyr fork (XIAO STM32C5).
 * Keeps no node database: at start it asks only for the config, then the node
   streams what it receives. `meshtastic_serial.request_nodes` asks for the
   node's database, `on_node` (and the sensors) get every node in it.
-* A heartbeat every 5 minutes keeps the connection (the node drops a client
-  after 15 minutes of silence), a node reboot is followed by a new config
-  request.
+* A heartbeat every minute keeps the connection (the node drops a client
+  after 15 minutes of silence) and shows whether the node is alive. After its
+  reboot, or 150 s without an answer, the config is requested again.
 
 == The Meshtastic node
 
@@ -66,6 +66,8 @@ meshtastic_serial:
 ----
 
 `id(mesh).get_node_num()` is the node's own number, 0 until it told us.
+`id(mesh).is_connected()` tells whether the node answers, e.g. for a template
+binary sensor.
 Node numbers are `uint32_t`, `!23e51eb0` in the app is `0x23e51eb0`.
 
 === Triggers

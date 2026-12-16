@@ -135,6 +135,8 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
   }
   // the node's database (names, last position, device metrics, SNR, hops): fires on_node for every node
   void request_nodes();
+  // false until the node answered, and again when it stops answering (150 s)
+  bool is_connected() const { return this->connected_; }
   // our node number, 0 until the node told us
   uint32_t get_node_num() const { return this->node_num_; }
   // the id of the packet sent last, to match on_ack
@@ -165,6 +167,7 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
                     FrameFormat<FrameHeader<START1, START2>, PayloadLengthU16BE<LengthField{.offset = 2}>>>
       reader_;
   uint32_t last_rx_{0};
+  uint32_t last_frame_{0};
 #ifdef USE_SENSOR
   struct NodeSensor {
     uint32_t node;

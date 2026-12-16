@@ -16,7 +16,9 @@ static const char *const TAG = "meshtastic_serial";
 static constexpr uint32_t NONCE_ONLY_CONFIG = 69420;  // SPECIAL_NONCE_ONLY_CONFIG: no node database
 static constexpr uint32_t NONCE_ONLY_NODES = 69421;   // SPECIAL_NONCE_ONLY_NODES: only the node database
 // the node drops the client after 15 min without a frame (SERIAL_CONNECTION_TIMEOUT)
-static constexpr uint32_t HEARTBEAT_INTERVAL_MS = 5 * 60 * 1000;
+static constexpr uint32_t HEARTBEAT_INTERVAL_MS = 60 * 1000;
+// The node answers every heartbeat (queueStatus), so two missed answers mean it is gone
+static constexpr uint32_t CONNECTION_TIMEOUT_MS = 150 * 1000;
 
 static uint32_t get_le32(const uint8_t *p) {
   return uint32_t(p[0]) | uint32_t(p[1]) << 8 | uint32_t(p[2]) << 16 | uint32_t(p[3]) << 24;
@@ -280,6 +282,14 @@ std::string Node::id() const { return str_sprintf("!%08" PRIx32, this->num); }
 void MeshtasticSerial::setup() {
   this->want_config_(NONCE_ONLY_CONFIG);
   this->set_interval(HEARTBEAT_INTERVAL_MS, [this]() {
+    if (this->connected_ && millis() - this->last_frame_ > CONNECTION_TIMEOUT_MS) {
+      ESP_LOGW(TAG, "Node does not answer");
+      this->connected_ = false;
+    }
+    if (!this->connected_) {
+      this->want_config_(NONCE_ONLY_CONFIG);
+      return;
+    }
     std::string to_radio;
     put_bytes(to_radio, 7, {});  // ToRadio.heartbeat, nonce 0
     this->write_to_radio_(to_radio);
@@ -333,6 +343,7 @@ void MeshtasticSerial::loop() {
 }
 
 void MeshtasticSerial::handle_from_radio_(const uint8_t *data, size_t len) {
+  this->last_frame_ = millis();
   for_each_field(data, len, [&](const Field &f) {
     switch (f.number) {
       case 2:  // packet
