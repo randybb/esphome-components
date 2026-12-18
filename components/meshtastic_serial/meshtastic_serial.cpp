@@ -282,6 +282,8 @@ std::string Node::id() const { return str_sprintf("!%08" PRIx32, this->num); }
 void MeshtasticSerial::setup() {
   this->want_config_(NONCE_ONLY_CONFIG);
   this->set_interval(HEARTBEAT_INTERVAL_MS, [this]() {
+    if (!this->listening_)
+      return;
     if (this->connected_ && millis() - this->last_frame_ > CONNECTION_TIMEOUT_MS) {
       ESP_LOGW(TAG, "Node does not answer");
       this->connected_ = false;
@@ -314,6 +316,25 @@ void MeshtasticSerial::want_config_(uint32_t nonce) {
   put_varint(to_radio, 3 << 3 | 0);
   put_varint(to_radio, nonce);
   this->write_to_radio_(to_radio);
+}
+
+// The node hands every received packet to one client only (one queue for BLE, serial, ...): stop listening
+// so the app on BLE gets them all. Sending still works, the node does not need a connection for that.
+void MeshtasticSerial::set_listening(bool listening) {
+  if (listening == this->listening_)
+    return;
+  this->listening_ = listening;
+  if (listening) {
+    ESP_LOGI(TAG, "Listening to the node");
+    this->want_config_(NONCE_ONLY_CONFIG);
+    return;
+  }
+  ESP_LOGI(TAG, "Not listening, the node's other clients get all packets");
+  std::string to_radio;
+  put_varint(to_radio, 4 << 3 | 0);  // ToRadio.disconnect
+  put_varint(to_radio, 1);
+  this->write_to_radio_(to_radio);
+  this->connected_ = false;
 }
 
 void MeshtasticSerial::request_nodes() {
@@ -376,10 +397,28 @@ void MeshtasticSerial::handle_from_radio_(const uint8_t *data, size_t len) {
           ESP_LOGI(TAG, "Connected to !%08" PRIx32, this->node_num_);
         }
         break;
+      case 6:  // log_record, only with security.debug_log_api_enabled on the node
+        if (f.data != nullptr) {
+          std::string message, source;
+          uint32_t level = 0;
+          for_each_field(f.data, f.len, [&](const Field &l) {
+            if (l.number == 1 && l.data != nullptr) {
+              message.assign(reinterpret_cast<const char *>(l.data), l.len);
+            } else if (l.number == 3 && l.data != nullptr) {
+              source.assign(reinterpret_cast<const char *>(l.data), l.len);
+            } else if (l.number == 4) {
+              level = l.value;
+            }
+          });
+          ESP_LOGV(TAG, "Node log %" PRIu32 " %s: %s", level, source.c_str(), message.c_str());
+          this->log_trigger_.trigger(message, level, source);
+        }
+        break;
       case 8:  // rebooted: the node forgot us
         ESP_LOGI(TAG, "Node rebooted");
         this->connected_ = false;
-        this->want_config_(NONCE_ONLY_CONFIG);
+        if (this->listening_)
+          this->want_config_(NONCE_ONLY_CONFIG);
         break;
     }
   });
@@ -570,11 +609,15 @@ void MeshtasticSerial::publish_(uint32_t from, const RxInfo *rx, const Position 
 }
 
 uint32_t MeshtasticSerial::send(uint32_t portnum, const std::string &payload, uint32_t to, uint8_t channel,
-                                bool want_ack) {
+                                bool want_ack, bool want_response) {
   std::string decoded;
   put_varint(decoded, 1 << 3 | 0);
   put_varint(decoded, portnum);
   put_bytes(decoded, 2, payload);
+  if (want_response) {
+    put_varint(decoded, 3 << 3 | 0);
+    put_varint(decoded, 1);
+  }
   uint32_t id;
   do {
     id = random_uint32();

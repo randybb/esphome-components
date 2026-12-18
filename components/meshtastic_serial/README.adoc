@@ -66,8 +66,17 @@ meshtastic_serial:
 ----
 
 `id(mesh).get_node_num()` is the node's own number, 0 until it told us.
+`on_log` gets the node's own log lines (`message`, `level` 10 debug … 50
+critical, `source`) once `security.debug_log_api_enabled` is on in the node.
+`id(mesh).send(portnum, payload, to, channel, want_ack, want_response)` sends any
+port; `want_response` asks the destination to answer (an admin get request,
+for one).
 `id(mesh).is_connected()` tells whether the node answers, e.g. for a template
 binary sensor.
+The node hands every received packet to one of its clients only, so with the
+app connected over BLE as well, each gets part of the packets (acks included).
+`id(mesh).set_listening(false)` disconnects from the node, the app then gets
+all of them; sending still works. `set_listening(true)` connects again.
 Node numbers are `uint32_t`, `!23e51eb0` in the app is `0x23e51eb0`.
 
 === Triggers

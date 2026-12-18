@@ -128,8 +128,9 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
 
   void set_hop_limit(uint8_t hop_limit) { this->hop_limit_ = hop_limit; }
   // payload is the encoded Data.payload of the port; returns the packet id, 0 if it was not sent
+  // want_response asks the destination to answer, e.g. an admin get request
   uint32_t send(uint32_t portnum, const std::string &payload, uint32_t to = BROADCAST, uint8_t channel = 0,
-                bool want_ack = false);
+                bool want_ack = false, bool want_response = false);
   uint32_t send_text(const std::string &text, uint32_t to = BROADCAST, uint8_t channel = 0, bool want_ack = false) {
     return this->send(PORT_TEXT_MESSAGE, text, to, channel, want_ack);
   }
@@ -137,6 +138,9 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
   void request_nodes();
   // false until the node answered, and again when it stops answering (150 s)
   bool is_connected() const { return this->connected_; }
+  // false disconnects from the node, so its other client (the app over BLE) gets every packet; send still works
+  void set_listening(bool listening);
+  bool is_listening() const { return this->listening_; }
   // our node number, 0 until the node told us
   uint32_t get_node_num() const { return this->node_num_; }
   // the id of the packet sent last, to match on_ack
@@ -150,6 +154,7 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
   Trigger<uint32_t, Position, RxInfo> *get_position_trigger() { return &this->position_trigger_; }
   Trigger<uint32_t, Telemetry, RxInfo> *get_telemetry_trigger() { return &this->telemetry_trigger_; }
   Trigger<Node> *get_node_trigger() { return &this->node_trigger_; }
+  Trigger<std::string, uint32_t, std::string> *get_log_trigger() { return &this->log_trigger_; }
   Trigger<uint32_t, uint32_t, uint32_t> *get_ack_trigger() { return &this->ack_trigger_; }
 
  protected:
@@ -163,6 +168,7 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
   uint32_t node_num_{0};
   uint32_t last_id_{0};
   bool connected_{false};
+  bool listening_{true};
   LengthFrameReader<HEADER_SIZE + MAX_FRAME,
                     FrameFormat<FrameHeader<START1, START2>, PayloadLengthU16BE<LengthField{.offset = 2}>>>
       reader_;
@@ -181,6 +187,7 @@ class MeshtasticSerial : public Component, public uart::UARTDevice {
   Trigger<uint32_t, Position, RxInfo> position_trigger_;
   Trigger<uint32_t, Telemetry, RxInfo> telemetry_trigger_;
   Trigger<Node> node_trigger_;
+  Trigger<std::string, uint32_t, std::string> log_trigger_;
   Trigger<uint32_t, uint32_t, uint32_t> ack_trigger_;
 };
 

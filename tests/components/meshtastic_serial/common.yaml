@@ -25,6 +25,10 @@ meshtastic_serial:
     - lambda: |-
         if (from == 0x23e51eb0 && !std::isnan(telemetry.ch_voltage[0]))
           ESP_LOGI("test", "house battery %.2f V, connected %d", telemetry.ch_voltage[0], id(mesh).is_connected());
+  on_log:
+    - logger.log:
+        format: "node %u %s: %s"
+        args: [level, source.c_str(), message.c_str()]
   on_node:
     - logger.log:
         format: "%s is %s, %d hops"

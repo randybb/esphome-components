@@ -32,6 +32,7 @@ CONF_ON_MESSAGE = "on_message"
 CONF_ON_PACKET = "on_packet"
 CONF_ON_ACK = "on_ack"
 CONF_ON_NODE = "on_node"
+CONF_ON_LOG = "on_log"
 CONF_ON_POSITION = "on_position"
 CONF_ON_TELEMETRY = "on_telemetry"
 CONF_PORTNUM = "portnum"
@@ -113,6 +114,8 @@ TRIGGERS = {
     CONF_ON_POSITION: ("get_position_trigger", [(cg.uint32, "from"), (Position, "position"), (RxInfo, "rx")]),
     CONF_ON_TELEMETRY: ("get_telemetry_trigger", [(cg.uint32, "from"), (Telemetry, "telemetry"), (RxInfo, "rx")]),
     CONF_ON_NODE: ("get_node_trigger", [(Node, "node")]),
+    # level: LogRecord.Level, 10 DEBUG ... 50 CRITICAL
+    CONF_ON_LOG: ("get_log_trigger", [(cg.std_string, "message"), (cg.uint32, "level"), (cg.std_string, "source")]),
     # not "id": a lambda argument named id would hide id()
     CONF_ON_ACK: ("get_ack_trigger", [(cg.uint32, "packet_id"), (cg.uint32, "error"), (cg.uint32, "from")]),
 }
