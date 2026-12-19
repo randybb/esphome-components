@@ -1,0 +1,14 @@
+modem:
+  rx_pin: GPIO26
+  tx_pin: GPIO27
+  model: SIM7600
+  apn: internet
+
+sensor:
+  - platform: ppp_data
+    total:
+      name: Data Used
+    received:
+      name: Data Received
+    sent:
+      name: Data Sent

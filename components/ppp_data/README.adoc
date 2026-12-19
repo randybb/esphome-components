@@ -1,0 +1,27 @@
+= ppp_data
+
+Data used over the PPP link of the `modem` component (ESP32), counted since
+boot: roughly what the operator bills.
+
+[source,yaml]
+----
+sensor:
+  - platform: ppp_data
+    update_interval: 60s  # default
+    total:
+      name: Data Used
+    received:
+      name: Data Received
+    sent:
+      name: Data Sent
+----
+
+All three are optional, at least one is needed. In kB (1000 B), state class
+`total_increasing`, so the statistics of Home Assistant survive the reset on
+every boot and give the data per day or month.
+
+Counted are whole IP packets (IPv4 and IPv6, TCP and TLS overhead included),
+received also the few PPP control frames; not the PPP framing. Not counted:
+
+* what the modem downloads by itself, e.g. gpsOne XTRA of a SIM7600;
+* packets sent in the first seconds of a link: the output is hooked every 5 s.
