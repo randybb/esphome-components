@@ -1,0 +1,86 @@
+= cell_broadcast
+
+Cell broadcast messages (public warnings: EU-Alert, CMAS / WEA, AusAlert and
+the like) from the `+CBM` URCs of a cellular modem, decoded to UTF-8 text.
+3GPP TS 23.041 PDUs in both formats: the 88 B GSM page and the UMTS/LTE message
+with all its pages; GSM 7 bit (with the extension table and the language
+prefix) and UCS2 text. Pages are joined, repeats of a message (same channel and
+serial number) dropped; a message whose pages stopped coming goes out after
+`page_timeout` with `[...]` in place of the missing ones. Cell broadcasts are
+not encrypted, and receiving them costs no data.
+
+The component does not talk to the modem: the config subscribes the channels
+and hands it the URCs, e.g. with the `modem` component (its URC text sensor
+needs the PDU line with the `+CBM:` header, see `esphome@modem-urc-two-line`).
+
+[source,yaml]
+----
+cell_broadcast:
+  id: alerts
+  channels: [4370-4399]     # default; add a country's own channels, e.g. 919
+  page_timeout: 15s         # default
+  on_message:
+    - logger.log:
+        format: "%s %u (%s): %s"
+        args: ['message.is_test() ? "TEST" : "ALERT"', message.id, message.level(), message.text.c_str()]
+
+modem:
+  # ...
+  on_connect:
+    # SIM7600: PDU mode, the channels, URCs for them; on a registration too, as no data is needed
+    - modem.send_at: !lambda |-
+        return std::string("AT+CMGF=0;+CSCB=0,\"") + id(alerts).get_channels() + "\";+CNMI=2,2,2,0,0";
+
+text_sensor:
+  - platform: modem
+    urc:
+      on_value:
+        - lambda: |-
+            if (x.rfind("+CBM:", 0) == 0)
+              id(alerts).add(x);
+----
+
+`add()` takes the URC with its PDU line or the PDU line alone.
+
+== Channels
+
+`channels` is a list of message identifiers and ranges; `get_channels()` gives
+them joined for `AT+CSCB`. The default 4370-4399 holds the public warning
+channels of TS 23.041, which EU-Alert (ETSI TS 102 900), CMAS / WEA and
+others share:
+
+[cols="1,2",options="header"]
+|===
+|Channel |`level()`
+|4370 |presidential (EU-Alert level 1)
+|4371-4372 |extreme
+|4373-4378 |severe
+|4379 |amber
+|4380 |monthly test
+|4381 |exercise
+|4382 |operator defined
+|4383-4395 |as 4370-4382, in an additional language
+|4396 / 4397 |public safety
+|4398 / 4399 |state/local test
+|===
+
+`is_test()` is true for 4380-4382 and 4398 (and their language channels), and
+`base_id()` maps a language channel to its main one. Other channels (some
+countries keep 919 and the like) are decoded the same, with an empty `level()`.
+
+== on_message
+
+`message` is a `cell_broadcast::Message`: `id` (the channel), `serial` (TS
+23.041 serial number: geographical scope, message code, update number; a new
+update of a message comes again), `text`, `level()`, `is_test()`, `base_id()`.
+`cell_broadcast::split(text, max, characters, lines)` cuts UTF-8 text into parts
+of at most `max` bytes or characters at spaces, e.g. for a display or a
+Meshtastic text.
+
+== Test
+
+The decoder has no ESPHome dependency:
+
+----
+g++ -std=c++20 -Wall -Wextra -fsanitize=address,undefined tests/components/cell_broadcast/decoder_test.cpp -o /tmp/t && /tmp/t
+----

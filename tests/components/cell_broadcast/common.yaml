@@ -1,0 +1,18 @@
+cell_broadcast:
+  id: alerts
+  channels: [4370-4399, 919]
+  on_message:
+    - logger.log:
+        format: "%s %u (%s): %s"
+        args:
+          - 'message.is_test() ? "TEST" : "ALERT"'
+          - message.id
+          - message.level()
+          - message.text.c_str()
+
+interval:
+  - interval: 1h
+    then:
+      - lambda: |-
+          ESP_LOGI("test", "AT+CSCB=0,\"%s\"", id(alerts).get_channels());
+          id(alerts).add("+CBM: 88\n401111120F12");

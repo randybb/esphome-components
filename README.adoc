@@ -21,6 +21,7 @@ external_components:
 |link:components/aixun/[aixun] |Aixun devices on their UART or USB port (ESP32-S3 USB host): model and firmware version of any of them, P2408 power supply sensors, DC output and current limit, H310D hot air station from its own ESP32-C3 (temperature, fan, presets, status)
 |link:components/audio_spectrum/[audio_spectrum] |Pass-through speaker that computes a spectrum of the audio for a Winamp style analyzer display
 |link:components/can_tools/[can_tools] |CAN bus tools on a canbus component: ISO-TP diagnostic requests (OBD-II, UDS, manufacturer services) decoded by sensor lambdas
+|link:components/cell_broadcast/[cell_broadcast] |Cell broadcast public warnings (EU-Alert, CMAS / WEA, ...) from a modem's `+CBM` URCs: GSM and UMTS/LTE PDUs decoded to text, pages joined, repeats dropped, configurable channels
 |link:components/creality_cfs/[creality_cfs] |Creality CFS filament tags (MIFARE Classic) read by pn5180: decrypted record, sensors, writing tags
 |link:components/icm20600/[icm20600] |TDK ICM-20600 IMU on I2C (e.g. Seeed Grove IMU 9DOF) as a `motion` platform: acceleration, angular rate, pitch/roll, temperature
 |link:components/m5ioe1/[m5ioe1] |M5Stack M5IOE1 I/O expander (e.g. in StackChan): GPIO, PWM, ADC, temperature, RGB LEDs, from m5stack/esphome-yaml with the light ported to ESPHome 2026.12
