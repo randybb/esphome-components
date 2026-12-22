@@ -1,0 +1,56 @@
+= sms
+
+Received SMS from the `+CMT` URCs of a cellular modem in PDU mode, decoded:
+sender (number or the name an operator sends from), service centre time and
+UTF-8 text (GSM 7 bit with its extension table, or UCS2). The parts of a
+concatenated SMS (8 and 16 bit references) are joined; when one stops coming,
+the SMS goes out after `part_timeout` with `[...]` in its place.
+
+ESPHome's own SMS support (`sim800l`) uses text mode, where concatenated and
+UCS2 messages come through as pieces or hex.
+
+The component does not talk to the modem: the config sets PDU mode and direct
+delivery, and hands it the URCs, e.g. with the `modem` component (its URC text
+sensor needs the PDU line with the `+CMT:` header, see `esphome@modem-urc-two-line`).
+
+[source,yaml]
+----
+sms:
+  id: inbox
+  part_timeout: 60s  # default
+  on_sms:
+    - logger.log:
+        format: "SMS from %s at %s: %s"
+        args: [sms.sender.c_str(), sms.time.c_str(), sms.text.c_str()]
+
+modem:
+  # ...
+  on_connect:
+    # PDU mode, SMS straight to the URC without storing them (SIM7600)
+    - modem.send_at: AT+CMGF=0;+CNMI=2,2,0,0,0
+
+text_sensor:
+  - platform: modem
+    urc:
+      on_value:
+        - lambda: |-
+            if (x.rfind("+CMT:", 0) == 0)
+              id(inbox).add(x);
+----
+
+`add()` takes the URC with its PDU line or the PDU line alone; other PDUs
+(status reports, cut ones) are ignored.
+
+== on_sms
+
+`sms` is a `sms::Sms`: `sender` (`+421...`, or e.g. `O2 SK`), `time` (the
+service centre time stamp as `2026-12-20T09:51:50+01:00`) and `text`. 8 bit
+data SMS give the text `(8 bit data)`.
+
+== Test
+
+The decoder has no ESPHome dependency:
+
+----
+g++ -std=c++20 -Wall -Wextra -fsanitize=address,undefined tests/components/sms/decoder_test.cpp -o /tmp/t && /tmp/t
+----

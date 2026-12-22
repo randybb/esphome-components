@@ -1,0 +1,12 @@
+sms:
+  id: inbox
+  on_sms:
+    - logger.log:
+        format: "SMS from %s at %s: %s"
+        args: [sms.sender.c_str(), sms.time.c_str(), sms.text.c_str()]
+
+interval:
+  - interval: 1h
+    then:
+      - lambda: |-
+          id(inbox).add("+CMT: \"\",20\n00040AD04F1968BA0400086221122201008002017D");

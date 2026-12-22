@@ -38,6 +38,7 @@ external_components:
 |link:components/pn5180/[pn5180] |PN5180 tag reader: ISO 15693 tags with their memory, UIDs of ISO 14443A tags (NTAG, MIFARE), a general tag reader for Home Assistant
 |link:components/ppp_data/[ppp_data] |Data used over the PPP link of the modem component: total, received and sent since boot
 |link:components/robot_face/[robot_face] |Animated robot face (two eyes, optional mouth) drawn into any display: moods, gaze and blinks ease between states (StackChan)
+|link:components/sms/[sms] |Received SMS from a modem's `+CMT` URCs in PDU mode: sender, time and text (GSM 7 bit, UCS2), concatenated parts joined
 |link:components/stm32_bootloader/[stm32_bootloader] |Flashes an STM32F1/F4 over HTTP through its ROM UART bootloader, BOOT0 and NRST driven by the ESP
 |link:components/swd/[swd] |SWD probe on two GPIOs: SEGGER RTT of a Cortex-M target to the log, target reset, flashing STM32F1/F4 over HTTP
 |link:components/usb_printer/[usb_printer] |Raw TCP print server (JetDirect, port 9100) for a USB printer on the OTG port of an ESP32-S2/S3/P4, status from the printer goes back to the client (Brother QL, ESC/POS, ZPL)
