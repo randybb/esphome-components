@@ -23,6 +23,7 @@ external_components:
 |link:components/can_tools/[can_tools] |CAN bus tools on a canbus component: ISO-TP diagnostic requests (OBD-II, UDS, manufacturer services) decoded by sensor lambdas
 |link:components/cell_broadcast/[cell_broadcast] |Cell broadcast public warnings (EU-Alert, CMAS / WEA, ...) from a modem's `+CBM` URCs: GSM and UMTS/LTE PDUs decoded to text, pages joined, repeats dropped, configurable channels
 |link:components/creality_cfs/[creality_cfs] |Creality CFS filament tags (MIFARE Classic) read by pn5180: decrypted record, sensors, writing tags
+|link:components/geolocation/[geolocation] |Geolocation hub (position, speed, satellites, HDOP sensors): backport of esphome#23301 for the zephyr fork (`kind=` replaced by `unit_of_measurement`), until the fork has it
 |link:components/icm20600/[icm20600] |TDK ICM-20600 IMU on I2C (e.g. Seeed Grove IMU 9DOF) as a `motion` platform: acceleration, angular rate, pitch/roll, temperature
 |link:components/m5ioe1/[m5ioe1] |M5Stack M5IOE1 I/O expander (e.g. in StackChan): GPIO, PWM, ADC, temperature, RGB LEDs, from m5stack/esphome-yaml with the light ported to ESPHome 2026.12
 |link:components/m5stack_8encoder/[m5stack_8encoder] |M5Stack Unit 8Encoder (unit firmware V2+): 8 encoder counters in detents, their buttons, the toggle switch, RGB LEDs from lambdas
@@ -41,6 +42,7 @@ external_components:
 |link:components/sms/[sms] |Received SMS from a modem's `+CMT` URCs in PDU mode: sender, time and text (GSM 7 bit, UCS2), concatenated parts joined
 |link:components/stm32_bootloader/[stm32_bootloader] |Flashes an STM32F1/F4 over HTTP through its ROM UART bootloader, BOOT0 and NRST driven by the ESP
 |link:components/swd/[swd] |SWD probe on two GPIOs: SEGGER RTT of a Cortex-M target to the log, target reset, flashing STM32F1/F4 over HTTP
+|link:components/ubx/[ubx] |u-blox receiver over UBX as a `geolocation` platform (e.g. M10): backport of esphome#23301, with `geolocation`
 |link:components/usb_printer/[usb_printer] |Raw TCP print server (JetDirect, port 9100) for a USB printer on the OTG port of an ESP32-S2/S3/P4, status from the printer goes back to the client (Brother QL, ESC/POS, ZPL)
 |===
 
