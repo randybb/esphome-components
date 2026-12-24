@@ -6,10 +6,12 @@
 
 namespace esphome::ak09918 {
 
-/// AKM AK09918 3-axis magnetometer (e.g. on the Seeed Grove IMU 9DOF beside an ICM20600), continuous 100 Hz
+/// AKM AK09918 3-axis magnetometer (e.g. on the Seeed Grove IMU 9DOF beside an ICM20600): measures continuously,
+/// the loop collects every sample, update() publishes their mean
 class AK09918Component : public PollingComponent, public i2c::I2CDevice {
  public:
   void setup() override;
+  void loop() override;
   void update() override;
   void dump_config() override;
 
@@ -23,6 +25,8 @@ class AK09918Component : public PollingComponent, public i2c::I2CDevice {
   sensor::Sensor *y_sensor_{nullptr};
   sensor::Sensor *z_sensor_{nullptr};
   sensor::Sensor *heading_sensor_{nullptr};
+  int64_t sum_[3]{};
+  uint16_t count_{0};
 };
 
 }  // namespace esphome::ak09918

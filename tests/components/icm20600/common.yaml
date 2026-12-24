@@ -3,6 +3,7 @@ motion:
     id: imu
     accelerometer_range: 4G
     gyroscope_range: 500DPS
+    low_pass_filter: 5HZ
     update_interval: 100ms
 
 sensor:

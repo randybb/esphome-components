@@ -14,6 +14,14 @@ ACCEL_RANGE_OPTIONS = ICM20600AccelRange.options(
     "2G", "4G", "8G", "16G", prefix="ICM20600_ACCEL_RANGE_"
 )
 
+CONF_LOW_PASS_FILTER = "low_pass_filter"
+ICM20600LowPassFilter = icm20600_ns.enum("ICM20600LowPassFilter")
+# gyro bandwidth; the accelerometer filter is set to the nearest one
+LOW_PASS_FILTER_OPTIONS = {
+    f"{hz}HZ": getattr(ICM20600LowPassFilter, f"ICM20600_LPF_{hz}HZ")
+    for hz in (250, 176, 92, 41, 20, 10, 5)
+}
+
 ICM20600GyroRange = icm20600_ns.enum("ICM20600GyroRange")
 GYRO_RANGE_OPTIONS = {
     "250DPS": ICM20600GyroRange.ICM20600_GYRO_RANGE_250,
@@ -33,6 +41,9 @@ CONFIG_SCHEMA = (
             cv.Optional(CONF_GYROSCOPE_RANGE, default="250DPS"): cv.enum(
                 GYRO_RANGE_OPTIONS, upper=True
             ),
+            cv.Optional(CONF_LOW_PASS_FILTER, default="10HZ"): cv.enum(
+                LOW_PASS_FILTER_OPTIONS, upper=True, space=""
+            ),
         }
     )
     .extend(i2c.i2c_device_schema(0x69))
@@ -44,3 +55,4 @@ async def to_code(config: ConfigType) -> None:
     await i2c.register_i2c_device(var, config)
     cg.add(var.set_accel_range(config[CONF_ACCELEROMETER_RANGE]))
     cg.add(var.set_gyro_range(config[CONF_GYROSCOPE_RANGE]))
+    cg.add(var.set_low_pass_filter(config[CONF_LOW_PASS_FILTER]))

@@ -7,8 +7,10 @@ namespace esphome::icm20600 {
 static const char *const TAG = "icm20600";
 
 // register map (ICM-20600 datasheet, the same layout as the ICM-20689)
+static constexpr uint8_t REG_CONFIG = 0x1A;  // DLPF_CFG [2:0]
 static constexpr uint8_t REG_GYRO_CONFIG = 0x1B;
 static constexpr uint8_t REG_ACCEL_CONFIG = 0x1C;
+static constexpr uint8_t REG_ACCEL_CONFIG2 = 0x1D;  // A_DLPF_CFG [2:0], ACCEL_FCHOICE_B = 0
 static constexpr uint8_t REG_ACCEL_XOUT_H = 0x3B;  // accel X/Y/Z, temperature, gyro X/Y/Z: 14 bytes, big endian
 static constexpr uint8_t REG_PWR_MGMT_1 = 0x6B;
 static constexpr uint8_t REG_WHO_AM_I = 0x75;
@@ -32,7 +34,9 @@ void ICM20600Component::setup() {
   }
   if (!this->setup_check(this->write_byte(REG_PWR_MGMT_1, PWR_CLKSEL_AUTO) &&
                              this->write_byte(REG_ACCEL_CONFIG, this->accel_range_ << 3) &&
-                             this->write_byte(REG_GYRO_CONFIG, this->gyro_range_ << 3),
+                             this->write_byte(REG_GYRO_CONFIG, this->gyro_range_ << 3) &&  // FCHOICE_B = 0
+                             this->write_byte(REG_CONFIG, this->lpf_) &&
+                             this->write_byte(REG_ACCEL_CONFIG2, this->lpf_),
                          LOG_STR("Configuration failed")))
     return;
   delay(50);  // NOLINT  settle after waking up
@@ -42,8 +46,9 @@ void ICM20600Component::dump_config() {
   ESP_LOGCONFIG(TAG,
                 "ICM20600:\n"
                 "  Accel range: ±%dg\n"
-                "  Gyro range: ±%d°/s",
-                2 << this->accel_range_, 250 << this->gyro_range_);
+                "  Gyro range: ±%d°/s\n"
+                "  Low pass filter: DLPF_CFG %u",
+                2 << this->accel_range_, 250 << this->gyro_range_, this->lpf_);
   LOG_I2C_DEVICE(this);
   MotionComponent::dump_config();
 }

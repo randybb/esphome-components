@@ -16,7 +16,8 @@ static constexpr uint8_t REG_CNTL2 = 0x31;
 static constexpr uint8_t REG_CNTL3 = 0x32;
 static constexpr uint8_t ST1_DRDY = 0x01;
 static constexpr uint8_t ST2_HOFL = 0x08;
-static constexpr uint8_t CNTL2_CONTINUOUS_100HZ = 0x08;
+// 50 Hz: slower than the main loop (16 ms), so it catches every sample
+static constexpr uint8_t CNTL2_CONTINUOUS_50HZ = 0x06;
 static constexpr uint8_t CNTL3_SRST = 0x01;
 static constexpr float UT_PER_LSB = 0.15f;
 
@@ -34,7 +35,7 @@ void AK09918Component::setup() {
   if (!this->setup_check(this->write_byte(REG_CNTL3, CNTL3_SRST), LOG_STR("Reset failed")))
     return;
   delay(1);  // NOLINT
-  this->setup_check(this->write_byte(REG_CNTL2, CNTL2_CONTINUOUS_100HZ), LOG_STR("Mode setting failed"));
+  this->setup_check(this->write_byte(REG_CNTL2, CNTL2_CONTINUOUS_50HZ), LOG_STR("Mode setting failed"));
 }
 
 void AK09918Component::dump_config() {
@@ -47,7 +48,7 @@ void AK09918Component::dump_config() {
   LOG_SENSOR("  ", "Heading", this->heading_sensor_);
 }
 
-void AK09918Component::update() {
+void AK09918Component::loop() {
   // one burst from ST1 to ST2: reading ST2 releases the data registers for the next sample
   uint8_t d[9];
   if (this->read_register(REG_ST1, d, sizeof(d)) != i2c::ERROR_OK) {
@@ -55,18 +56,28 @@ void AK09918Component::update() {
     return;
   }
   this->status_clear_warning();
-  if (!(d[0] & ST1_DRDY))
-    return;  // no new sample since the last read
-  if (d[8] & ST2_HOFL) {
-    ESP_LOGW(TAG, "Magnetic sensor overflow");
+  if (!(d[0] & ST1_DRDY) || (d[8] & ST2_HOFL))
+    return;  // no new sample, or a saturated one
+  if (this->count_ == UINT16_MAX)
+    return;
+  for (uint8_t i = 0; i < 3; i++)
+    this->sum_[i] += (int16_t) (d[1 + i * 2] | d[2 + i * 2] << 8);
+  this->count_++;
+}
+
+void AK09918Component::update() {
+  if (this->count_ == 0) {
+    ESP_LOGW(TAG, "No sample since the last update");
     return;
   }
-  const float x = (int16_t) (d[1] | d[2] << 8) * UT_PER_LSB;
-  const float y = (int16_t) (d[3] | d[4] << 8) * UT_PER_LSB;
-  const float z = (int16_t) (d[5] | d[6] << 8) * UT_PER_LSB;
+  const float x = this->sum_[0] * UT_PER_LSB / this->count_;
+  const float y = this->sum_[1] * UT_PER_LSB / this->count_;
+  const float z = this->sum_[2] * UT_PER_LSB / this->count_;
+  ESP_LOGV(TAG, "%u samples: x=%.2fµT y=%.2fµT z=%.2fµT", this->count_, x, y, z);
+  this->sum_[0] = this->sum_[1] = this->sum_[2] = 0;
+  this->count_ = 0;
   // the same convention as hmc5883l
   const float heading = atan2f(0.0f - x, y) * 180.0f / std::numbers::pi_v<float>;
-  ESP_LOGV(TAG, "x=%.2fµT y=%.2fµT z=%.2fµT heading=%.1f°", x, y, z, heading);
   if (this->x_sensor_ != nullptr)
     this->x_sensor_->publish_state(x);
   if (this->y_sensor_ != nullptr)
