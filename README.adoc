@@ -25,6 +25,7 @@ external_components:
 |link:components/creality_cfs/[creality_cfs] |Creality CFS filament tags (MIFARE Classic) read by pn5180: decrypted record, sensors, writing tags
 |link:components/geolocation/[geolocation] |Geolocation hub (position, speed, satellites, HDOP sensors): backport of esphome#23301 for the zephyr fork (`kind=` replaced by `unit_of_measurement`), until the fork has it
 |link:components/icm20600/[icm20600] |TDK ICM-20600 IMU on I2C (e.g. Seeed Grove IMU 9DOF) as a `motion` platform: acceleration, angular rate, pitch/roll, temperature
+|link:components/its_g5_receiver/[its_g5_receiver] |ITS-G5 (802.11p) receiver on an ESP32-C5's own radio, from https://github.com/hn/esphome-its-g5[hn/esphome-its-g5] (commit 5705a97, no licence stated there, so not covered by this repository's LICENSE); starts without a network too, for CAN-only nodes
 |link:components/m5ioe1/[m5ioe1] |M5Stack M5IOE1 I/O expander (e.g. in StackChan): GPIO, PWM, ADC, temperature, RGB LEDs, from m5stack/esphome-yaml with the light ported to ESPHome 2026.12
 |link:components/m5stack_8encoder/[m5stack_8encoder] |M5Stack Unit 8Encoder (unit firmware V2+): 8 encoder counters in detents, their buttons, the toggle switch, RGB LEDs from lambdas
 |link:components/m5stack_byte/[m5stack_byte] |M5Stack Unit ByteButton / ByteSwitch: 8 inputs as binary sensors, RGB LEDs from lambdas

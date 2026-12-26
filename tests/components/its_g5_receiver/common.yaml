@@ -1,0 +1,19 @@
+# No interface: the receiver has to start without a network
+network:
+
+its_g5_receiver:
+  id: g5
+  channel: 5900
+  broadcast_only: true
+  on_packet:
+    - logger.log:
+        format: "%u B, %.0f dBm"
+        args: [(unsigned) x.size(), rssi]
+
+sensor:
+  - platform: its_g5_receiver
+    its_g5_receiver_id: g5
+    packets_received:
+      name: Packets Received
+    packets_dropped:
+      name: Packets Dropped
