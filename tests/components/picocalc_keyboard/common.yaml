@@ -1,0 +1,14 @@
+picocalc_keyboard:
+  id: keyboard
+  battery_level:
+    name: Battery
+
+key_collector:
+  - source_id: keyboard
+    end_keys: "\r\n"
+    back_keys: "\b"
+    on_result:
+      - logger.log:
+          format: "Line: %s"
+          args: [x.c_str()]
+      - lambda: 'id(keyboard).write_register(picocalc_keyboard::REG_BKL, 5);'

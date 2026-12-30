@@ -1,0 +1,7 @@
+uart:
+  - id: uart_bus
+    tx_pin: GPIO33
+    rx_pin: GPIO34
+    baud_rate: 115200
+
+<<: !include common.yaml

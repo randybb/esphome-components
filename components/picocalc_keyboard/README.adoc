@@ -1,0 +1,69 @@
+= picocalc_keyboard
+
+The ClockworkPi PicoCalc keyboard, through its STM32 southbridge running the jcs
+BIOS built with `UART_PICO_INTERFACE` (the BIOS that Kefyros ships). The keys go
+to a https://esphome.io/components/key_collector/[`key_collector`] like any other
+key provider. The same link gives the battery level and the backlights.
+
+The stock I²C BIOS (address 0x1F) is not supported yet.
+
+== Configuration
+
+[source,yaml]
+----
+external_components:
+  - source: github://randybb/esphome-components
+    components: [picocalc_keyboard]
+
+uart:
+  id: uart_keyboard
+  tx_pin: GPIO33         # Pico GP8 on an ESP32-S3-Pico
+  rx_pin: GPIO34         # Pico GP9
+  baud_rate: 115200
+
+picocalc_keyboard:
+  id: keyboard
+  battery_level:
+    name: Battery
+  update_interval: 60s   # battery poll
+
+key_collector:
+  - source_id: keyboard
+    end_keys: "\r\n"
+    back_keys: "\b"
+    on_result:
+      - logger.log:
+          format: "Line: %s"
+          args: [x.c_str()]
+
+number:
+  - platform: template
+    name: Display backlight
+    min_value: 0
+    max_value: 9
+    step: 1
+    optimistic: true
+    set_action:
+      - lambda: 'id(keyboard).write_register(picocalc_keyboard::REG_BKL, x);'
+----
+
+`write_register(reg, value)` sends a register write without waiting for the
+answer: `REG_BKL` (0x05, LCD backlight 0-9), `REG_BK2` (0x0A, keyboard
+backlight 0-3), or any other register from the BIOS `regs.h`.
+
+== Protocol
+
+UART 115200 8N1. Frame: `0xA5 | TYPE | LEN (0-16) | PAYLOAD | CRC8`, CRC8 with
+poly 0x07 and init 0 over TYPE, LEN and PAYLOAD.
+
+* Device to host: `0x01` key event `[state, key]` (1 pressed, 2 held,
+  3 released), `0x04` register answer `[reg, data...]`, `0x05` boot, `0x06` NACK.
+* Host to device: `0x10` read `[reg]`, `0x11` write `[reg, data...]`, `0x12` ping.
+
+Only presses go to the key collector. The modifier keys (0xA1-0xA5) are left
+out, because the BIOS already applies Shift. Arrows, F keys and the other
+special keys come as the BIOS codes (for example 0xB4-0xB7 arrows, 0x81-0x90
+F1-F10). The key codes are logged at VERBOSE level.
+
+The battery register (0x0B) has the percentage in bits 0-6. Bit 7 is the
+charging flag, but it clears when the battery is full, so it is not published.
